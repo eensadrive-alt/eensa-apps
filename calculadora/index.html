@@ -1,0 +1,2635 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Calculadora de Datas de Aulas</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{
+  --bg:#eef3f1; --card:#ffffff; --ink:#17251f; --muted:#5c6f66; --line:#d5e0da;
+  --brand:#0c6b4f; --brand-ink:#ffffff; --brand-soft:#e2f2ea;
+  --letivo:#1a8a4a; --letivo-bg:#e3f5e9; --nao:#c0392b; --nao-bg:#fdecea;
+  --warn-bg:#fff6dd; --warn-ink:#7a5b00; --warn-line:#ecd98a;
+  --input-bg:#ffffff; --shadow:0 1px 3px rgba(20,50,38,.10),0 4px 14px rgba(20,50,38,.06);
+  --radius:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#101714; --card:#1a231e; --ink:#e8f0eb; --muted:#9db3a8; --line:#2c3a32;
+    --brand:#2ea87c; --brand-ink:#08130d; --brand-soft:#173528;
+    --letivo:#4cc983; --letivo-bg:#173325; --nao:#ff8a7a; --nao-bg:#3a201c;
+    --warn-bg:#332b10; --warn-ink:#f0d98a; --warn-line:#5c4d17;
+    --input-bg:#141c17; --shadow:none;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+button,select,input,summary{min-height:40px;font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px 48px}
+
+/* ---------- topo ---------- */
+header.top{background:var(--brand);color:#fff;padding:22px 0 0}
+@media (prefers-color-scheme: dark){header.top{color:#eafff3}}
+.top-inner{max-width:1120px;margin:0 auto;padding:0 16px}
+.school-name{font-size:clamp(20px,4.5vw,30px);font-weight:800;line-height:1.15;margin:0}
+.school-sub{opacity:.88;margin:4px 0 16px;font-size:15px}
+nav.tabs{display:flex;gap:6px;flex-wrap:nowrap}
+nav.tabs button{border:0;background:rgba(255,255,255,.16);color:inherit;flex:1 1 auto;
+  padding:10px 14px;border-radius:12px 12px 0 0;font-weight:700;font-size:15px;min-height:44px}
+@media (max-width:640px){
+  nav.tabs button{font-size:13px;padding:9px 6px;line-height:1.25}
+  nav.tabs button .lock{display:block;margin-left:0}
+}
+nav.tabs button[aria-selected="true"]{background:var(--bg);color:var(--ink)}
+nav.tabs button .lock{font-size:12px;opacity:.85;margin-left:5px}
+
+/* ---------- geral ---------- */
+section.panel{display:none;padding-top:20px}
+section.panel.active{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow);padding:18px;margin-bottom:16px}
+.card h2{margin:0 0 6px;font-size:19px}
+.card h3{margin:18px 0 8px;font-size:16px}
+.hint{color:var(--muted);font-size:14px;line-height:1.5;margin:0 0 12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.row>*{flex:1 1 160px}
+.row>.shrink{flex:0 1 auto}
+label.f{display:block;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:12px}
+label.f>span{display:block;margin-bottom:5px}
+input[type=text],input[type=password],input[type=date],input[type=number],input[type=search],select{
+  width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--input-bg)}
+input:focus,select:focus,button:focus-visible{outline:3px solid var(--brand-soft);outline-offset:1px;border-color:var(--brand)}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 16px;font-weight:700}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.btn.danger{color:var(--nao);border-color:var(--nao)}
+.btn.small{min-height:36px;padding:6px 12px;font-size:14px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.alert{background:var(--warn-bg);color:var(--warn-ink);border:1px solid var(--warn-line);
+  border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.5;margin-bottom:14px}
+.alert.ok{background:var(--letivo-bg);color:var(--letivo);border-color:var(--letivo)}
+.alert.err{background:var(--nao-bg);color:var(--nao);border-color:var(--nao)}
+.hidden{display:none!important}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow)}
+.stat .n{font-size:30px;font-weight:800;line-height:1.1;color:var(--brand)}
+.stat .t{font-size:13px;color:var(--muted);font-weight:700;margin-top:2px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.table-scroll{overflow-x:auto}
+@media (max-width:640px){
+  .table-scroll table{min-width:0}
+  th,td{padding:7px 6px}
+}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:800}
+.pill.letivo{background:var(--letivo-bg);color:var(--letivo)}
+.pill.nao{background:var(--nao-bg);color:var(--nao)}
+details{margin-top:10px}
+summary{cursor:pointer;font-weight:700;padding:8px 0}
+
+/* ---------- calendário ---------- */
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin:8px 0 4px}
+.legend b{display:inline-flex;align-items:center;gap:6px}
+.swatch{width:16px;height:16px;border-radius:5px;display:inline-block;border:1px solid var(--line)}
+.swatch.letivo{background:var(--letivo-bg)} .swatch.nao{background:var(--nao-bg)}
+.swatch.zero{background:var(--nao);border-color:var(--nao)}
+.months{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+@media (max-width:380px){.months{grid-template-columns:1fr}}
+.month{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow)}
+.month h3{margin:0 0 2px;font-size:16px}
+.month h3::first-letter{text-transform:uppercase}
+.month .count{font-size:13px;color:var(--muted);margin-bottom:10px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-grid .dow{font-size:11px;font-weight:800;color:var(--muted);text-align:center;padding:2px 0}
+.day{border:1px solid transparent;border-radius:9px;padding:4px 0 3px;text-align:center;
+  font-size:13px;line-height:1.25;min-height:42px;position:relative;background:transparent}
+.day .num{font-weight:700;display:block}
+.day .code{font-size:15px;font-weight:800;display:block;line-height:1.15}
+.day.letivo{background:var(--letivo-bg);color:var(--letivo)}
+.day.nao{background:var(--nao-bg);color:var(--nao)}
+.day.zero{box-shadow:inset 0 0 0 1px var(--nao)}
+.day.diff .code{text-decoration:underline dotted 2px;text-underline-offset:3px}
+.picker-overlay{position:fixed;inset:0;background:rgba(10,25,18,.5);z-index:60;
+  display:flex;align-items:center;justify-content:center;padding:16px;
+  padding-bottom:max(16px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+.picker{background:var(--card);color:var(--ink);border:1px solid var(--line);
+  border-radius:16px;box-shadow:var(--shadow);max-width:540px;width:100%;
+  max-height:92vh;overflow:auto;padding:20px}
+.picker h2{margin:0 0 6px;font-size:19px}
+.code-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
+@media (max-width:420px){.code-grid{grid-template-columns:repeat(4,1fr);gap:6px}}
+.code-opt{border:2px solid transparent;border-radius:12px;padding:10px 4px 8px;
+  text-align:center;min-height:64px;background:var(--nao-bg);color:var(--nao)}
+.code-opt.letivo{background:var(--letivo-bg);color:var(--letivo)}
+.code-opt .big{display:block;font-size:24px;font-weight:800;line-height:1.1}
+.code-opt .lbl{display:block;font-size:12px;font-weight:700;line-height:1.25}
+.code-opt.sel{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
+.code-opt:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){.code-opt:active{transform:none}}
+.day.feriado{border-color:currentColor;border-style:dashed}
+.day.hoje{box-shadow:inset 0 0 0 2px var(--brand)}
+.day.vazio{visibility:hidden}
+.day:active{transform:scale(.96)}
+
+/* ---------- horário ---------- */
+.dias-inputs{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+@media (max-width:640px){.dias-inputs{grid-template-columns:repeat(3,1fr)}}
+.dias-inputs label{font-size:12px;font-weight:700;color:var(--muted);display:block}
+.dias-inputs input{margin-top:4px;text-align:center}
+.sched-item{display:flex;gap:12px;flex-wrap:wrap;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.sched-item:last-child{border-bottom:0}
+.sched-main{flex:1 1 240px;min-width:0}
+.sched-main .who{font-weight:800}
+.sched-main .meta{color:var(--muted);font-size:13px}
+.turma-chips{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}
+.preview-scroll{max-height:440px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.preview-scroll table th{position:sticky;top:0;background:var(--card)}
+.assign-scroll{max-height:560px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.assign-scroll table th{position:sticky;top:0;background:var(--card);z-index:1}
+.assign-scroll input[type=text]{min-height:38px;padding:7px 9px}
+.assign-scroll tr.sem-prof td{background:var(--warn-bg)}
+.checkline{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--muted);margin-bottom:12px;min-height:40px}
+.checkline input{width:20px;height:20px;flex:none}
+.horarios-txt{color:var(--muted);font-size:12px;line-height:1.45}
+.daychips{display:flex;gap:5px;flex-wrap:wrap}
+.chip{background:var(--brand-soft);color:var(--brand);border-radius:8px;padding:4px 8px;font-size:12px;font-weight:800}
+.chip.off{background:transparent;color:var(--muted);border:1px dashed var(--line);font-weight:600}
+
+/* ---------- calculadora ---------- */
+.month-result h3{margin:20px 0 4px}
+.month-result h3::first-letter{text-transform:uppercase}
+.month-result .sub{color:var(--muted);font-size:13px;margin-bottom:6px}
+
+/* ---------- senha ---------- */
+.gate{max-width:420px;margin:36px auto}
+.gate .card{text-align:left}
+.shake{animation:shake .35s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@media (prefers-reduced-motion:reduce){.shake{animation:none}.day:active{transform:none}}
+
+.print-head{display:none}
+footer.note{color:var(--muted);font-size:13px;text-align:center;padding:8px 16px 28px;line-height:1.6}
+
+.print-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:4px}
+.set-manager{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:16px;background:var(--brand-soft)}
+.set-manager h3{margin:0 0 4px;font-size:16px}
+.set-manager .hint{margin-bottom:10px}
+.set-manager .row{margin-bottom:0}
+.set-count{font-size:13px;font-weight:800;color:var(--brand)}
+.print-actions .btn{min-height:46px}
+.btn.print-main{font-size:16px;padding:11px 22px}
+.section-card .section-sub{color:var(--muted);font-size:14px;line-height:1.5;margin:0 0 4px}
+.section-card .section-totals{font-weight:800;color:var(--brand);margin:6px 0 0}
+
+@media print{
+  header.top,nav.tabs,.no-print,footer.note,.picker-overlay,.stats{display:none!important}
+  body{background:#fff;color:#000}
+  .wrap{max-width:none;padding:0}
+  section.panel{display:none!important}
+  section.panel.active{display:block!important;padding-top:0}
+  .card,.stat{box-shadow:none;border-color:#bbb}
+  .card{border:0;padding:0;margin-bottom:0}
+  .alert{display:none!important}
+  .print-head{display:block;margin-bottom:14px;border-bottom:2px solid #000;padding-bottom:8px}
+  .print-head h1{font-size:20px;margin:0 0 2px}
+  .print-head p{margin:0;color:#444;font-size:13px}
+  /* documento de todos: uma seção (professor) por página, salvo no formato compacto */
+  .section-card{page-break-before:always;break-before:page}
+  .section-card.first-section{page-break-before:auto;break-before:auto}
+  body.print-compact .section-card{page-break-before:auto;break-before:auto;
+    border-top:1px dashed #888;padding-top:10px;margin-top:14px;font-size:11px}
+  body.print-compact .section-card.first-section{border-top:0;margin-top:0}
+  body.print-compact .section-card h2{font-size:14px;margin-bottom:2px}
+  body.print-compact .month-result h3{margin:8px 0 2px;font-size:12px}
+  body.print-compact th,body.print-compact td{padding:2px 4px;font-size:10px}
+  .section-card h2{font-size:18px}
+  .month-result h3{page-break-after:avoid;break-after:avoid}
+  tr{page-break-inside:avoid;break-inside:avoid}
+  th{color:#000}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-inner">
+    <p class="school-name" id="schoolNameTop">Nome da escola</p>
+    <p class="school-sub">Calculadora de Datas de Aulas</p>
+    <nav class="tabs" role="tablist" aria-label="Abas da aplicação">
+      <button role="tab" id="tab-calc" aria-selected="true" data-tab="calc">Calculadora de Datas</button>
+      <button role="tab" id="tab-cal" aria-selected="false" data-tab="cal">Calendário Escolar<span class="lock" data-lock>🔒</span></button>
+      <button role="tab" id="tab-hor" aria-selected="false" data-tab="hor">Horário de Aulas<span class="lock" data-lock>🔒</span></button>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+
+<!-- ================= SENHA ================= -->
+<div id="gate" class="gate hidden">
+  <div class="card" id="gateCard">
+    <h2>Área da coordenação</h2>
+    <p class="hint">As abas Calendário Escolar e Horário de Aulas são protegidas por senha.
+      A Calculadora de Datas é livre para uso geral.</p>
+    <form id="gateForm">
+      <label class="f"><span>Senha da coordenação</span>
+        <input type="password" id="gatePass" autocomplete="current-password" placeholder="Digite a senha">
+      </label>
+      <div class="alert err hidden" id="gateErr">Senha incorreta. Tente novamente.</div>
+      <div class="row">
+        <button type="submit" class="btn primary">Desbloquear</button>
+        <button type="button" class="btn shrink" id="gateCancel">Voltar</button>
+      </div>
+    </form>
+    <p class="hint" style="margin-top:14px">A senha é uma barreira de interface: ela organiza o acesso,
+      mas não é uma proteção forte contra quem entende de código. Mantenha o link só com a equipe.</p>
+  </div>
+</div>
+
+<!-- ================= CALCULADORA ================= -->
+<section class="panel active" id="panel-calc" aria-labelledby="tab-calc">
+  <div class="print-head">
+    <h1 id="printSchool"></h1>
+    <p id="printSub"></p>
+  </div>
+
+  <div class="card no-print">
+    <h2>Calcular datas de aulas</h2>
+    <p class="hint">Escolha <b>qual calendário</b> e <b>qual horário de aulas</b> usar (a coordenação pode
+      manter até 10 de cada um — por exemplo, um para cada turno ou ano), depois a turma e o componente
+      — ou o professor, quando a coordenação já tiver atribuído os nomes — e o intervalo.
+      Para a direção imprimir e entregar a todos os professores, escolha <b>TODOS OS COMPONENTES</b>:
+      sai um documento único, no formato <b>compacto</b> (vários professores por página, pronto para
+      recortar) ou com <b>uma página por professor</b>, como preferir.
+      A aplicação cruza o horário escolhido com o calendário escolhido: códigos <b>1 a 5</b> são dias
+      letivos (as aulas seguem o horário do dia da semana indicado pelo código) e
+      <b>0, 6 e 7</b> são dias não letivos.</p>
+    <div class="alert hidden" id="calcWarn"></div>
+    <div class="row">
+      <label class="f"><span>Calendário escolar</span><select id="calcCal"></select></label>
+      <label class="f"><span>Horário de aulas</span><select id="calcSched"></select></label>
+    </div>
+    <div class="row">
+      <label class="f"><span>Buscar por</span>
+        <select id="calcMode">
+          <option value="turma">Turma e componente</option>
+          <option value="professor">Professor</option>
+          <option value="todos">TODOS OS COMPONENTES — todos os professores</option>
+        </select></label>
+      <label class="f hidden" id="calcProfWrap"><span>Professor</span><select id="calcProf"></select></label>
+      <label class="f" id="calcTurmaWrap"><span>Turma</span><select id="calcTurma"></select></label>
+      <label class="f" id="calcCompWrap"><span>Componente</span><select id="calcComp"></select></label>
+    </div>
+    <div class="row">
+      <label class="f"><span>Data inicial</span><input type="date" id="calcIni" aria-label="Data inicial"></label>
+      <label class="f"><span>Data final</span><input type="date" id="calcFim" aria-label="Data final"></label>
+      <div class="shrink" style="margin-bottom:12px">
+        <button class="btn primary" id="calcBtn" type="button">Calcular</button>
+      </div>
+    </div>
+    <div class="row">
+      <label class="f"><span>Formato do PDF</span>
+        <select id="pdfFormat">
+          <option value="compacto">Compacto (recomendado) — vários professores por página</option>
+          <option value="pagina">Uma página por professor</option>
+        </select></label>
+    </div>
+    <div class="print-actions">
+      <button class="btn primary print-main" id="expPdf" type="button">Imprimir / PDF</button>
+      <button class="btn" id="expPdfTodos" type="button">TODOS OS COMPONENTES — PDF para todos os professores</button>
+      <button class="btn shrink" id="expCsv" type="button">Exportar CSV</button>
+    </div>
+    <p class="hint" style="margin:8px 0 0"><b>Imprimir / PDF</b> baixa o PDF do resultado mostrado abaixo,
+      pronto para imprimir, com o calendário e o horário escolhidos identificados no documento.
+      O botão <b>TODOS OS COMPONENTES</b> gera, no intervalo escolhido, um documento único para a direção
+      imprimir e entregar a cada um: no formato <b>compacto</b>, as datas de cada professor vêm agrupadas
+      por mês em linhas corridas, vários professores por página (com linha de recorte entre eles);
+      no formato <b>uma página por professor</b>, cada um sai em página própria.
+      Também dá para imprimir esta tela pelo navegador (Ctrl+P), já em layout limpo e no formato escolhido.</p>
+  </div>
+
+  <div id="calcResult"></div>
+</section>
+
+<!-- ================= CALENDÁRIO ================= -->
+<section class="panel" id="panel-cal" aria-labelledby="tab-cal">
+  <div class="card">
+    <div class="set-manager">
+      <h3>Calendários escolares <span class="set-count" id="calSetCount"></span></h3>
+      <p class="hint">A coordenação pode manter <b>até 10 calendários</b> diferentes (por exemplo,
+        um por turno ou por ano). O calendário selecionado aqui é o que você edita abaixo;
+        na Calculadora, escolhe-se qual calendário usar em cada cálculo.</p>
+      <div class="row">
+        <label class="f"><span>Calendário em edição</span><select id="editCalSelect"></select></label>
+        <label class="f"><span>Nome deste calendário</span>
+          <input type="text" id="calNameInput" placeholder="Ex.: 2027 - Matutino" maxlength="60"></label>
+      </div>
+      <div class="row">
+        <button class="btn small primary shrink" id="calNewBtn" type="button">Novo calendário</button>
+        <button class="btn small shrink" id="calDupBtn" type="button">Duplicar este</button>
+        <button class="btn small danger shrink" id="calDelBtn" type="button">Excluir este</button>
+      </div>
+      <div id="calSetMsg" style="margin-top:10px"></div>
+    </div>
+    <h2>Calendário Escolar</h2>
+    <p class="hint">Cada data mostra um código: <b>1</b> segunda, <b>2</b> terça, <b>3</b> quarta,
+      <b>4</b> quinta, <b>5</b> sexta, <b>6</b> sábado, <b>7</b> domingo e <b>0</b> dia não letivo.
+      A pré-marcação cruza o calendário oficial: segunda a sexta com o seu número, sábado com 6,
+      domingo com 7 e feriados nacionais com 0. <b>Toque em um dia para escolher o código de 0 a 7</b> —
+      por exemplo, um dia de semana sem aula recebe <b>0</b>, e um sábado de reposição recebe o número
+      do dia cujo horário será seguido (sábado com horário de segunda = <b>1</b>).
+      Dias com borda tracejada são feriados. Suas alterações manuais prevalecem e ficam salvas neste navegador.</p>
+    <div class="row">
+      <label class="f shrink" style="flex-basis:150px"><span>Ano</span>
+        <input type="number" id="calYear" aria-label="Ano do calendário" min="2000" max="2100" step="1">
+      </label>
+      <div class="shrink" style="margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn small" id="calPrev" type="button">← Ano anterior</button>
+        <button class="btn small" id="calNext" type="button">Próximo ano →</button>
+        <button class="btn small" id="calRestore" type="button">Restaurar pré-marcação oficial</button>
+      </div>
+    </div>
+    <div class="legend">
+      <b><span class="swatch letivo"></span> Letivos: 1 seg · 2 ter · 3 qua · 4 qui · 5 sex</b>
+      <b><span class="swatch nao"></span> Não letivos: 6 sáb · 7 dom</b>
+      <b><span class="swatch zero"></span> 0 — não letivo</b>
+      <b>┄ feriado nacional</b>
+    </div>
+    <p class="hint" id="calSummary" style="margin-top:8px"></p>
+  </div>
+
+  <div class="months" id="calMonths"></div>
+
+  <div class="card" style="margin-top:16px">
+    <h2>Importar / exportar calendário</h2>
+    <p class="hint">A importação e a exportação abaixo valem para o <b>calendário selecionado</b> acima.
+      Importe um arquivo Excel (<b>.xls</b>, <b>.xlsx</b>) ou <b>.csv</b>. Formatos aceitos:
+      uma coluna <b>Data</b> com outra coluna de <b>código 0–7</b>
+      (1 seg, 2 ter, 3 qua, 4 qui, 5 sex, 6 sáb, 7 dom, 0 não letivo);
+      ou uma grade com os meses nas linhas e os dias 1–31 nas colunas, preenchidos com os códigos 0–7.
+      Arquivos antigos com <b>L/X</b> também são aceitos: L vira o número do dia da semana da data e X vira 0.
+      Você confere a prévia antes de aplicar.</p>
+    <div class="row">
+      <label class="f"><span>Arquivo do calendário (Excel/CSV)</span>
+        <input type="file" id="calFile" accept=".xls,.xlsx,.csv">
+      </label>
+      <div class="shrink" style="margin-bottom:12px">
+        <button class="btn" id="calExport" type="button">Exportar calendário (CSV/Excel)</button>
+      </div>
+    </div>
+    <div id="calImportPreview"></div>
+  </div>
+
+  <div class="card" id="configCard">
+    <h2>Configuração da escola</h2>
+    <label class="f"><span>Nome da escola</span>
+      <input type="text" id="schoolNameInput" placeholder="Ex.: Escola Estadual Nossa Senhora Auxiliadora">
+    </label>
+    <h3>Backup e publicação</h3>
+    <p class="hint">Os dados ficam salvos neste navegador. Faça backup em JSON de tempos em tempos.
+      Para liberar a calculadora para os professores, exporte a <b>aplicação configurada</b>
+      (arquivo HTML com todos os calendários, todos os horários e o nome da escola embutidos), renomeie para
+      <b>index.html</b> e publique no Cloudflare — quem abrir o link já encontra tudo carregado,
+      com a calculadora livre e estas abas protegidas.</p>
+    <div class="row">
+      <button class="btn small shrink" id="backupBtn" type="button">Baixar backup (JSON)</button>
+      <label class="f shrink" style="flex-basis:230px;margin-bottom:0"><span>Restaurar backup (JSON)</span>
+        <input type="file" id="restoreFile" accept=".json,application/json">
+      </label>
+      <button class="btn small primary shrink" id="exportAppBtn" type="button">Exportar aplicação configurada</button>
+      <button class="btn small danger shrink" id="lockBtn" type="button">Bloquear área da coordenação</button>
+    </div>
+    <div id="configMsg" style="margin-top:12px"></div>
+  </div>
+</section>
+
+<!-- ================= HORÁRIO ================= -->
+<section class="panel" id="panel-hor" aria-labelledby="tab-hor">
+  <div class="card">
+    <div class="set-manager">
+      <h3>Horários de aulas <span class="set-count" id="schedSetCount"></span></h3>
+      <p class="hint">A coordenação pode manter <b>até 10 horários</b> diferentes (por exemplo,
+        um por turno ou por ano). O horário selecionado aqui é o que você edita abaixo — importação
+        da grade e atribuição de professores valem só para ele; na Calculadora, escolhe-se qual
+        horário usar em cada cálculo.</p>
+      <div class="row">
+        <label class="f"><span>Horário em edição</span><select id="editSchedSelect"></select></label>
+        <label class="f"><span>Nome deste horário</span>
+          <input type="text" id="schedNameInput" placeholder="Ex.: 2027 - Matutino" maxlength="60"></label>
+      </div>
+      <div class="row">
+        <button class="btn small primary shrink" id="schedNewBtn" type="button">Novo horário</button>
+        <button class="btn small shrink" id="schedDupBtn" type="button">Duplicar este</button>
+        <button class="btn small danger shrink" id="schedDelBtn" type="button">Excluir este</button>
+      </div>
+      <div id="schedSetMsg" style="margin-top:10px"></div>
+    </div>
+    <h2>Horário de Aulas</h2>
+    <p class="hint">Carregue a grade horária da escola em <b>Excel</b> (.xls, .xlsx, .csv) ou <b>PDF</b>,
+      confira a prévia e confirme. O modelo reconhecido é a grade da escola:
+      <b>turmas na primeira linha</b> (a partir da coluna C), <b>dia da semana na coluna A</b>
+      (mesmo com as letras separadas, ex.: S-e-g-u-n-d-a), <b>horário na coluna B</b>
+      (ex.: 07:00 às 7:50) e o <b>componente curricular em cada célula</b> —
+      <b>-X-</b> e células vazias contam como sem aula. Como a grade não traz o nome do professor,
+      depois de importar você atribui os professores na lista logo abaixo.
+      Planilhas no formato Professor/Turma/dias da semana também continuam aceitas.
+      A grade importada entra no <b>horário selecionado</b> acima.</p>
+    <label class="f"><span>Arquivo do horário (Excel ou PDF)</span>
+      <input type="file" id="horFile" accept=".xls,.xlsx,.csv,.pdf">
+    </label>
+    <div id="horImportPreview"></div>
+  </div>
+
+  <div class="card hidden" id="assignCard">
+    <h2>Professores por turma e componente</h2>
+    <p class="hint" id="assignSummary"></p>
+    <h3 style="margin-top:4px">Preenchimento rápido por componente</h3>
+    <p class="hint">Escolha um componente, digite o professor e aplique a todas as turmas de uma vez.
+      Depois ajuste turma a turma na lista, se algum professor for diferente.</p>
+    <div class="row">
+      <label class="f"><span>Componente</span><select id="quickComp"></select></label>
+      <label class="f"><span>Professor</span>
+        <input type="text" id="quickProf" list="dlProfs" placeholder="Nome do professor"></label>
+      <div class="shrink" style="margin-bottom:12px">
+        <button class="btn primary" id="quickApply" type="button">Aplicar a todas as turmas</button>
+      </div>
+    </div>
+    <div id="quickMsg"></div>
+    <h3>Lista turma + componente</h3>
+    <div class="row">
+      <label class="f"><span>Filtrar por turma</span><select id="assignTurmaFilter"></select></label>
+      <label class="f"><span>Filtrar por componente</span><select id="assignCompFilter"></select></label>
+      <label class="f"><span>Buscar</span>
+        <input type="search" id="assignSearch" placeholder="Turma, componente ou professor…"></label>
+    </div>
+    <label class="checkline"><input type="checkbox" id="assignOnlyEmpty">
+      Mostrar só combinações ainda sem professor</label>
+    <div id="assignList"></div>
+  </div>
+
+  <div class="card">
+    <h2 id="schedFormTitle">Cadastrar linha do horário</h2>
+    <p class="hint">Informe quantas aulas há na turma em cada dia da semana (0 = sem aula naquele dia).
+      O professor é opcional — pode ser atribuído depois na lista acima.</p>
+    <div class="row">
+      <label class="f"><span>Professor (opcional)</span>
+        <input type="text" id="sfProf" list="dlProfs" placeholder="Nome do professor"></label>
+      <label class="f"><span>Turma</span>
+        <input type="text" id="sfTurma" list="dlTurmas" placeholder="Ex.: 9º ano EF 2"></label>
+      <label class="f"><span>Componente (opcional)</span>
+        <input type="text" id="sfComp" list="dlComps" placeholder="Ex.: Matemática"></label>
+    </div>
+    <datalist id="dlProfs"></datalist><datalist id="dlTurmas"></datalist><datalist id="dlComps"></datalist>
+    <div class="dias-inputs" id="sfDias"></div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn primary shrink" id="sfSave" type="button">Adicionar ao horário</button>
+      <button class="btn shrink hidden" id="sfCancel" type="button">Cancelar edição</button>
+      <button class="btn shrink" id="sfExample" type="button">Inserir exemplo fictício</button>
+    </div>
+    <div id="sfMsg" style="margin-top:12px"></div>
+  </div>
+
+  <div class="card">
+    <h2>Linhas cadastradas</h2>
+    <p class="hint" id="schedSummary"></p>
+    <label class="f"><span>Buscar por professor, turma ou componente</span>
+      <input type="search" id="schedSearch" placeholder="Digite para filtrar…">
+    </label>
+    <div id="schedList"></div>
+  </div>
+</section>
+
+</div>
+
+<div id="codePicker" class="picker-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
+  <div class="picker">
+    <h2 id="pickerTitle">Código do dia</h2>
+    <p class="hint" id="pickerSub"></p>
+    <div class="code-grid" id="pickerGrid"></div>
+    <p class="hint">Códigos <b>1 a 5</b> são letivos e as aulas seguem o horário daquele dia da semana —
+      um sábado de reposição com horário de segunda, por exemplo, recebe código <b>1</b>.
+      Códigos <b>0, 6 e 7</b> são não letivos, sem aulas.</p>
+    <div class="row">
+      <button class="btn small shrink" id="pickerRestore" type="button">Voltar à pré-marcação oficial</button>
+      <button class="btn small shrink" id="pickerCancel" type="button">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<footer class="note" id="footNote"></footer>
+
+<script id="app-script">
+(function(){
+"use strict";
+/* ================= estado ================= */
+var LS_KEY = "calculadora-datas-aulas-v1";
+/* Só o resumo (hash) da senha da coordenação fica no código — nunca a senha em si.
+   Continua sendo barreira de interface, como avisado na tela de senha. */
+var PASS_SHA256 = "d417c3add16ecb32152b504a39be3ec8ec5860f870c179da1ab6b5e5b084d4d6";
+var PASS_FALLBACK = "9b4fe520";
+var unlocked = false;       /* desbloqueio só nesta sessão */
+var pendingTab = null;
+
+/* Até 10 calendários e 10 horários nomeados. Formato antigo (um calendário
+   em state.calendars + um horário em state.schedule) migra para
+   "Calendário 1" / "Horário 1" sem perder nada. */
+var MAX_SETS = 10;
+function emptyState(){
+  return { school:"", calSets:[], schedSets:[],
+           editCalId:"", editSchedId:"", calcCalId:"", calcSchedId:"" };
+}
+var state = emptyState();
+try{
+  var raw = localStorage.getItem(LS_KEY);
+  if(raw){ state = Object.assign(emptyState(), JSON.parse(raw)); }
+  else if(window.__EMBEDDED_STATE__){
+    state = Object.assign(emptyState(), window.__EMBEDDED_STATE__);
+  }
+}catch(e){
+  if(window.__EMBEDDED_STATE__) state = Object.assign(emptyState(), window.__EMBEDDED_STATE__);
+}
+function save(){
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){}
+}
+function uid(){ return "id" + Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+function deepCopy(o){ return JSON.parse(JSON.stringify(o)); }
+function normalizeState(){
+  var changed = false;
+  if(!Array.isArray(state.calSets) || !state.calSets.length){
+    state.calSets = [{ id:uid(), name:"Calendário 1",
+      years:(state.calendars && typeof state.calendars==="object") ? state.calendars : {} }];
+    changed = true;
+  }
+  if(!Array.isArray(state.schedSets) || !state.schedSets.length){
+    state.schedSets = [{ id:uid(), name:"Horário 1",
+      rows:Array.isArray(state.schedule) ? state.schedule : [] }];
+    changed = true;
+  }
+  state.calSets = state.calSets.slice(0, MAX_SETS);
+  state.schedSets = state.schedSets.slice(0, MAX_SETS);
+  state.calSets.forEach(function(c, i){
+    if(!c.id){ c.id = uid(); changed = true; }
+    if(!String(c.name||"").trim()){ c.name = "Calendário "+(i+1); changed = true; }
+    if(!c.years || typeof c.years!=="object"){ c.years = {}; changed = true; }
+  });
+  state.schedSets.forEach(function(h, i){
+    if(!h.id){ h.id = uid(); changed = true; }
+    if(!String(h.name||"").trim()){ h.name = "Horário "+(i+1); changed = true; }
+    if(!Array.isArray(h.rows)){ h.rows = []; changed = true; }
+  });
+  if(state.calendars || state.schedule){
+    delete state.calendars; delete state.schedule; changed = true;
+  }
+  function fixId(key, sets){
+    if(!sets.some(function(x){ return x.id===state[key]; })){
+      state[key] = sets[0].id; changed = true;
+    }
+  }
+  fixId("editCalId", state.calSets); fixId("calcCalId", state.calSets);
+  fixId("editSchedId", state.schedSets); fixId("calcSchedId", state.schedSets);
+  if(migrateCalendars()) changed = true;
+  return changed;
+}
+function calSetById(id){
+  return state.calSets.filter(function(c){ return c.id===id; })[0] || state.calSets[0];
+}
+function schedSetById(id){
+  return state.schedSets.filter(function(h){ return h.id===id; })[0] || state.schedSets[0];
+}
+function editCalSet(){ return calSetById(state.editCalId); }
+function editSchedSet(){ return schedSetById(state.editSchedId); }
+function calcCalSet(){ return calSetById(state.calcCalId); }
+function calcSchedSet(){ return schedSetById(state.calcSchedId); }
+/* Linhas do horário em edição (aba Horário de Aulas). */
+function schedRows(){ return editSchedSet().rows; }
+function setSchedRows(rows){ editSchedSet().rows = rows; }
+if(normalizeState()) save();
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function norm(s){ return String(s==null?"":s).normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+  .toLowerCase().trim(); }
+function $(id){ return document.getElementById(id); }
+function download(name, content, type){
+  var blob = content instanceof Blob ? content : new Blob([content],{type:type||"text/plain;charset=utf-8"});
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 800);
+}
+
+/* ================= datas e feriados ================= */
+var MESES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto",
+             "setembro","outubro","novembro","dezembro"];
+var DOW_FULL = ["domingo","segunda-feira","terça-feira","quarta-feira","quinta-feira","sexta-feira","sábado"];
+var DOW_SHORT = ["dom","seg","ter","qua","qui","sex","sáb"];
+function pad(n){ return (n<10?"0":"")+n; }
+function iso(y,m,d){ return y+"-"+pad(m)+"-"+pad(d); }
+function parseISO(s){ var p=String(s).split("-"); return new Date(+p[0], +p[1]-1, +p[2]); }
+function fmtBR(d){ return pad(d.getDate())+"/"+pad(d.getMonth()+1)+"/"+d.getFullYear(); }
+
+function easter(year){ /* computus gregoriano */
+  var a=year%19, b=Math.floor(year/100), c=year%100, d=Math.floor(b/4), e=b%4,
+      f=Math.floor((b+8)/25), g=Math.floor((b-f+1)/3), h=(19*a+b-d-g+15)%30,
+      i=Math.floor(c/4), k=c%4, l=(32+2*e+2*i-h-k)%7, m=Math.floor((a+11*h+22*l)/451),
+      month=Math.floor((h+l-7*m+114)/31), day=((h+l-7*m+114)%31)+1;
+  return new Date(year, month-1, day);
+}
+var holidayCache = {};
+function holidays(year){
+  if(holidayCache[year]) return holidayCache[year];
+  var map = {};
+  var fixed = [[1,1,"Confraternização Universal"],[4,21,"Tiradentes"],[5,1,"Dia do Trabalho"],
+    [9,7,"Independência do Brasil"],[10,12,"Nossa Senhora Aparecida"],[11,2,"Finados"],
+    [11,15,"Proclamação da República"],[11,20,"Dia Nacional de Zumbi e da Consciência Negra"],
+    [12,25,"Natal"]];
+  fixed.forEach(function(f){ map[iso(year,f[0],f[1])] = f[2]; });
+  var pascoa = easter(year);
+  function add(offset, name){
+    var d = new Date(pascoa.getFullYear(), pascoa.getMonth(), pascoa.getDate()+offset);
+    map[iso(d.getFullYear(), d.getMonth()+1, d.getDate())] = name;
+  }
+  add(-48,"Carnaval (segunda-feira)");
+  add(-47,"Carnaval (terça-feira)");
+  add(-2,"Sexta-feira Santa");
+  add(60,"Corpus Christi");
+  holidayCache[year] = map;
+  return map;
+}
+function holidayName(date){
+  return holidays(date.getFullYear())[iso(date.getFullYear(),date.getMonth()+1,date.getDate())] || null;
+}
+/* Códigos do calendário: 1 segunda, 2 terça, 3 quarta, 4 quinta, 5 sexta,
+   6 sábado, 7 domingo, 0 dia não letivo. 1–5 são letivos e as aulas seguem
+   o horário do dia da semana indicado pelo código (ex.: sábado de reposição
+   com código 1 segue o horário de segunda); 0, 6 e 7 são não letivos. */
+var CODE_LABEL = {0:"não letivo",1:"segunda-feira",2:"terça-feira",3:"quarta-feira",
+                  4:"quinta-feira",5:"sexta-feira",6:"sábado",7:"domingo"};
+var CODE_SHORT = {0:"não letivo",1:"segunda",2:"terça",3:"quarta",
+                  4:"quinta",5:"sexta",6:"sábado",7:"domingo"};
+function weekdayCode(date){ var dow = date.getDay(); return dow===0 ? 7 : dow; }
+function isLetivoCode(code){ return code>=1 && code<=5; }
+function codeMeaning(code){
+  if(isLetivoCode(code)) return "dia letivo — horário de "+CODE_LABEL[code];
+  if(code===0) return "dia não letivo";
+  return CODE_LABEL[code]+" — dia não letivo";
+}
+function defaultCode(date){ /* pré-marcação oficial */
+  if(holidayName(date)) return 0;
+  return weekdayCode(date);
+}
+function codeOf(date, calSet){
+  var y = date.getFullYear(), key = iso(y,date.getMonth()+1,date.getDate());
+  var cal = (calSet || editCalSet()).years[y];
+  if(cal && cal[key]!=null){
+    var v = cal[key];
+    if(v==="L" || v==="l") return weekdayCode(date);
+    if(v==="X" || v==="x") return 0;
+    var n = Number(v);
+    if(n>=0 && n<=7 && Math.floor(n)===n) return n;
+  }
+  return defaultCode(date);
+}
+function setCode(date, code){ /* no calendário em edição */
+  var years = editCalSet().years;
+  var y = date.getFullYear(), key = iso(y,date.getMonth()+1,date.getDate());
+  if(!years[y]) years[y] = {};
+  years[y][key] = Number(code);
+}
+function clearCode(date){
+  var years = editCalSet().years;
+  var y = date.getFullYear(), key = iso(y,date.getMonth()+1,date.getDate());
+  if(years[y]) delete years[y][key];
+}
+/* Calendários salvos no formato antigo L/X viram códigos 0–7 sem perder as
+   edições: L = número do dia da semana real da data, X = 0. */
+function migrateCalendars(){
+  var changed = false;
+  (state.calSets || []).forEach(function(calSet){
+    if(!calSet.years || typeof calSet.years!=="object") calSet.years = {};
+    Object.keys(calSet.years).forEach(function(y){
+      var cal = calSet.years[y];
+      if(!cal || typeof cal!=="object"){ delete calSet.years[y]; changed = true; return; }
+      Object.keys(cal).forEach(function(key){
+        var v = cal[key];
+        if(v==="L" || v==="l"){ cal[key] = weekdayCode(parseISO(key)); changed = true; }
+        else if(v==="X" || v==="x"){ cal[key] = 0; changed = true; }
+        else if(typeof v==="string" && /^[0-7]$/.test(v.trim())){
+          cal[key] = Number(v.trim()); changed = true;
+        }else if(!(typeof v==="number" && v>=0 && v<=7 && Math.floor(v)===v)){
+          delete cal[key]; changed = true;
+        }
+      });
+    });
+  });
+  return changed;
+}
+function yearEdited(year, calSet){
+  var cal = (calSet || editCalSet()).years[year];
+  return !!(cal && Object.keys(cal).length);
+}
+
+/* ================= abas e senha ================= */
+var currentTab = "calc";
+function showTab(tab){
+  if((tab==="cal"||tab==="hor") && !unlocked){
+    pendingTab = tab;
+    document.querySelectorAll("section.panel").forEach(function(p){ p.classList.remove("active"); });
+    $("gate").classList.remove("hidden");
+    $("gateErr").classList.add("hidden");
+    $("gatePass").value = "";
+    setTimeout(function(){ $("gatePass").focus(); }, 60);
+    syncTabButtons(tab);
+    return;
+  }
+  $("gate").classList.add("hidden");
+  currentTab = tab;
+  document.querySelectorAll("section.panel").forEach(function(p){ p.classList.remove("active"); });
+  $("panel-"+tab).classList.add("active");
+  syncTabButtons(tab);
+  if(tab==="cal") renderCalendar();
+  if(tab==="hor") renderSchedule();
+  if(tab==="calc") renderCalcOptions();
+}
+function syncTabButtons(active){
+  document.querySelectorAll("nav.tabs button").forEach(function(b){
+    b.setAttribute("aria-selected", b.dataset.tab===active ? "true" : "false");
+  });
+  document.querySelectorAll("[data-lock]").forEach(function(el){
+    el.textContent = unlocked ? "🔓" : "🔒";
+  });
+}
+document.querySelectorAll("nav.tabs button").forEach(function(b){
+  b.addEventListener("click", function(){ showTab(b.dataset.tab); });
+});
+function checkPassword(value){
+  function fallback(){
+    var s = "eensa::" + value, h = 5381;
+    for(var i=0;i<s.length;i++) h = (((h<<5)+h) + s.charCodeAt(i)) >>> 0;
+    return Promise.resolve(h.toString(16) === PASS_FALLBACK);
+  }
+  if(window.crypto && crypto.subtle && window.TextEncoder){
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(value))
+      .then(function(buf){
+        var hex = Array.prototype.map.call(new Uint8Array(buf), function(b){
+          return ("0"+b.toString(16)).slice(-2);
+        }).join("");
+        return hex === PASS_SHA256;
+      }).catch(fallback);
+  }
+  return fallback();
+}
+$("gateForm").addEventListener("submit", function(ev){
+  ev.preventDefault();
+  checkPassword($("gatePass").value).then(function(ok){
+    if(ok){
+      unlocked = true;
+      var go = pendingTab || "cal"; pendingTab = null;
+      showTab(go);
+    }else{
+      $("gateErr").classList.remove("hidden");
+      var card = $("gateCard");
+      card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake");
+      $("gatePass").select();
+    }
+  });
+});
+$("gateCancel").addEventListener("click", function(){ pendingTab=null; showTab("calc"); });
+$("lockBtn").addEventListener("click", function(){
+  unlocked = false; syncTabButtons("calc"); showTab("calc");
+});
+
+/* ================= escola ================= */
+function renderSchool(){
+  var name = (state.school||"").trim() || "Nome da escola";
+  $("schoolNameTop").textContent = name;
+  if(document.activeElement !== $("schoolNameInput"))
+    $("schoolNameInput").value = state.school || "";
+  $("footNote").textContent = (state.school ? state.school + " · " : "") +
+    "Calendário escolar em códigos: 1 seg, 2 ter, 3 qua, 4 qui, 5 sex (letivos), " +
+    "6 sáb, 7 dom e 0 (não letivos). Feriados nacionais vêm pré-marcados com 0.";
+  document.title = "Calculadora de Datas de Aulas" + (state.school ? " — " + state.school : "");
+}
+$("schoolNameInput").addEventListener("input", function(){
+  state.school = this.value; save(); renderSchool();
+});
+
+
+/* ================= calendários e horários nomeados (até 10 de cada) ================= */
+function fillSetSelect(sel, sets, value){
+  if(!sel) return;
+  sel.innerHTML = sets.map(function(x){
+    return '<option value="'+esc(x.id)+'">'+esc(x.name)+"</option>"; }).join("");
+  sel.value = value;
+}
+function renderSetSelectors(){
+  fillSetSelect($("calcCal"), state.calSets, state.calcCalId);
+  fillSetSelect($("calcSched"), state.schedSets, state.calcSchedId);
+  fillSetSelect($("editCalSelect"), state.calSets, state.editCalId);
+  fillSetSelect($("editSchedSelect"), state.schedSets, state.editSchedId);
+  if(document.activeElement !== $("calNameInput"))
+    $("calNameInput").value = editCalSet().name;
+  if(document.activeElement !== $("schedNameInput"))
+    $("schedNameInput").value = editSchedSet().name;
+  $("calSetCount").textContent = "("+state.calSets.length+" de "+MAX_SETS+")";
+  $("schedSetCount").textContent = "("+state.schedSets.length+" de "+MAX_SETS+")";
+  $("calNewBtn").disabled = $("calDupBtn").disabled = state.calSets.length>=MAX_SETS;
+  $("schedNewBtn").disabled = $("schedDupBtn").disabled = state.schedSets.length>=MAX_SETS;
+  $("calDelBtn").disabled = state.calSets.length<=1;
+  $("schedDelBtn").disabled = state.schedSets.length<=1;
+  [["calDelBtn", state.editCalId],["schedDelBtn", state.editSchedId]].forEach(function(cfg){
+    var btn = $(cfg[0]);
+    if(btn.dataset.armed && btn.dataset.armed!==cfg[1]){
+      btn.dataset.armed = ""; btn.textContent = "Excluir este";
+    }
+  });
+}
+function nextSetName(base, sets){
+  var used = {};
+  sets.forEach(function(x){ used[norm(x.name)] = true; });
+  for(var n=1;n<=MAX_SETS;n++)
+    if(!used[norm(base+" "+n)]) return base+" "+n;
+  return base+" "+(sets.length+1);
+}
+function uniqueSetName(name, sets){
+  var used = {};
+  sets.forEach(function(x){ used[norm(x.name)] = true; });
+  if(!used[norm(name)]) return name;
+  for(var n=2;n<=99;n++){
+    var cand = (name+" "+n).slice(0,60);
+    if(!used[norm(cand)]) return cand;
+  }
+  return name;
+}
+function setMsg(kind, html){
+  $(kind==="cal" ? "calSetMsg" : "schedSetMsg").innerHTML = html;
+}
+function createSet(kind, duplicate){
+  var isCal = kind==="cal";
+  var sets = isCal ? state.calSets : state.schedSets;
+  var label = isCal ? "calendário" : "horário";
+  if(sets.length>=MAX_SETS){
+    setMsg(kind, '<div class="alert err">Limite atingido: são no máximo '+MAX_SETS+
+      " "+label+"s. Exclua um para criar outro.</div>");
+    return;
+  }
+  var src = isCal ? editCalSet() : editSchedSet();
+  var item;
+  if(isCal){
+    item = { id:uid(),
+      name: duplicate ? uniqueSetName((src.name+" (cópia)").slice(0,60), sets)
+                      : nextSetName("Calendário", sets),
+      years: duplicate ? deepCopy(src.years) : {} };
+  }else{
+    item = { id:uid(),
+      name: duplicate ? uniqueSetName((src.name+" (cópia)").slice(0,60), sets)
+                      : nextSetName("Horário", sets),
+      rows: duplicate ? deepCopy(src.rows) : [] };
+    item.rows.forEach(function(r){ r.id = uid(); });
+  }
+  sets.push(item);
+  if(isCal){ state.editCalId = item.id; state.calcCalId = item.id; }
+  else{ state.editSchedId = item.id; state.calcSchedId = item.id; }
+  save();
+  setMsg(kind, '<div class="alert ok">'+(duplicate ? "Duplicado" : "Criado")+": <b>"+
+    esc(item.name)+"</b> ("+sets.length+" de "+MAX_SETS+"). "+
+    (isCal ? "Ele já está selecionado para edição abaixo e na Calculadora; renomeie se quiser."
+           : "Ele já está selecionado para edição abaixo e na Calculadora; importe a grade ou cadastre as linhas.")+
+    "</div>");
+  if(isCal){ $("calImportPreview").innerHTML=""; renderCalendar(); }
+  else{ $("horImportPreview").innerHTML=""; clearSchedForm(); renderSchedule(); }
+  renderCalcOptions();
+}
+function deleteSet(kind, btn){
+  var isCal = kind==="cal";
+  var sets = isCal ? state.calSets : state.schedSets;
+  if(sets.length<=1) return;
+  var src = isCal ? editCalSet() : editSchedSet();
+  if(btn.dataset.armed !== src.id){
+    btn.dataset.armed = src.id;
+    btn.textContent = "Confirmar exclusão de “"+src.name+"”?";
+    setTimeout(function(){
+      if(btn.dataset.armed===src.id){
+        btn.dataset.armed = "";
+        btn.textContent = "Excluir este";
+      }
+    }, 6000);
+    return;
+  }
+  btn.dataset.armed = ""; btn.textContent = "Excluir este";
+  var idx = sets.indexOf(src);
+  sets.splice(idx, 1);
+  var fallback = sets[Math.max(0, idx-1)] || sets[0];
+  if(isCal){
+    if(state.editCalId===src.id) state.editCalId = fallback.id;
+    if(state.calcCalId===src.id) state.calcCalId = fallback.id;
+  }else{
+    if(state.editSchedId===src.id) state.editSchedId = fallback.id;
+    if(state.calcSchedId===src.id) state.calcSchedId = fallback.id;
+  }
+  save();
+  setMsg(kind, '<div class="alert ok">Excluído: <b>'+esc(src.name)+"</b>. Restam "+
+    sets.length+" de "+MAX_SETS+".</div>");
+  if(isCal){ $("calImportPreview").innerHTML=""; renderCalendar(); }
+  else{ $("horImportPreview").innerHTML=""; clearSchedForm(); renderSchedule(); }
+  renderCalcOptions();
+}
+$("editCalSelect").addEventListener("change", function(){
+  state.editCalId = this.value; save();
+  $("calImportPreview").innerHTML = ""; setMsg("cal","");
+  renderCalendar();
+});
+$("editSchedSelect").addEventListener("change", function(){
+  state.editSchedId = this.value; save();
+  $("horImportPreview").innerHTML = ""; setMsg("sched","");
+  clearSchedForm(); renderSchedule();
+});
+$("calNameInput").addEventListener("change", function(){
+  var name = this.value.trim();
+  if(!name){ this.value = editCalSet().name; return; }
+  editCalSet().name = name.slice(0,60); save();
+  renderSetSelectors(); renderCalendar(); renderCalcOptions();
+  setMsg("cal", '<div class="alert ok">Calendário renomeado para <b>'+esc(editCalSet().name)+"</b>.</div>");
+});
+$("schedNameInput").addEventListener("change", function(){
+  var name = this.value.trim();
+  if(!name){ this.value = editSchedSet().name; return; }
+  editSchedSet().name = name.slice(0,60); save();
+  renderSetSelectors(); renderSchedule(); renderCalcOptions();
+  setMsg("sched", '<div class="alert ok">Horário renomeado para <b>'+esc(editSchedSet().name)+"</b>.</div>");
+});
+$("calNewBtn").addEventListener("click", function(){ createSet("cal", false); });
+$("calDupBtn").addEventListener("click", function(){ createSet("cal", true); });
+$("calDelBtn").addEventListener("click", function(){ deleteSet("cal", this); });
+$("schedNewBtn").addEventListener("click", function(){ createSet("sched", false); });
+$("schedDupBtn").addEventListener("click", function(){ createSet("sched", true); });
+$("schedDelBtn").addEventListener("click", function(){ deleteSet("sched", this); });
+
+/* ================= calendário ================= */
+var calYear = new Date().getFullYear();
+$("calYear").value = calYear;
+function renderCalendar(){
+  renderSetSelectors();
+  calYear = Math.min(2100, Math.max(2000, parseInt($("calYear").value,10) || new Date().getFullYear()));
+  $("calYear").value = calYear;
+  var hoje = new Date();
+  var hojeKey = iso(hoje.getFullYear(), hoje.getMonth()+1, hoje.getDate());
+  var totalLet = 0, totalNao = 0, totalZero = 0, html = "";
+  for(var m=0;m<12;m++){
+    var first = new Date(calYear, m, 1);
+    var daysInMonth = new Date(calYear, m+1, 0).getDate();
+    var startOffset = (first.getDay()+6)%7; /* segunda = 0 */
+    var mLet = 0, cells = "";
+    ["seg","ter","qua","qui","sex","sáb","dom"].forEach(function(d){
+      cells += '<div class="dow">'+d+'</div>';
+    });
+    for(var i=0;i<startOffset;i++) cells += '<div class="day vazio"></div>';
+    for(var d=1; d<=daysInMonth; d++){
+      var date = new Date(calYear, m, d);
+      var code = codeOf(date);
+      var fer = holidayName(date);
+      if(isLetivoCode(code)){ mLet++; totalLet++; } else totalNao++;
+      if(code===0) totalZero++;
+      var key = iso(calYear, m+1, d);
+      var title = fmtBR(date)+" — "+DOW_FULL[date.getDay()] +
+        (fer ? " · Feriado: "+fer : "") +
+        " · código "+code+" ("+codeMeaning(code)+"). Toque para escolher o código de 0 a 7.";
+      cells += '<button type="button" class="day '+(isLetivoCode(code)?"letivo":"nao")+
+        (code===0?" zero":"")+(code!==weekdayCode(date)?" diff":"")+(fer?" feriado":"")+
+        (key===hojeKey?" hoje":"")+'" data-date="'+key+'" title="'+esc(title)+'" '+
+        'aria-label="'+esc(title)+'"><span class="num">'+d+'</span><span class="code">'+code+'</span></button>';
+    }
+    html += '<div class="month"><h3>'+MESES[m]+' de '+calYear+'</h3>'+
+      '<div class="count">'+mLet+' dias letivos (1–5) · '+(daysInMonth-mLet)+' não letivos (0, 6, 7)</div>'+
+      '<div class="cal-grid">'+cells+'</div></div>';
+  }
+  $("calMonths").innerHTML = html;
+  $("calSummary").innerHTML = "<b>"+esc(editCalSet().name)+" · "+calYear+":</b> "+totalLet+" dias letivos (códigos 1 a 5) e "+totalNao+
+    " dias não letivos (códigos 0, 6 e 7)" +
+    (totalZero ? ", dos quais "+totalZero+" com código 0" : "") + "." + (yearEdited(calYear)
+      ? " Este ano tem marcações próprias da escola."
+      : " Este ano está só com a pré-marcação oficial (segunda a sexta com seu número, sábado 6, domingo 7, feriados nacionais 0).");
+  $("calMonths").querySelectorAll(".day[data-date]").forEach(function(btn){
+    btn.addEventListener("click", function(){ openCodePicker(parseISO(btn.dataset.date)); });
+  });
+}
+/* ---- escolha do código 0–7 ao tocar num dia ---- */
+var pickerDate = null;
+function refocusDay(date){
+  var key = iso(date.getFullYear(), date.getMonth()+1, date.getDate());
+  var btn = $("calMonths").querySelector('.day[data-date="'+key+'"]');
+  if(btn) btn.focus();
+}
+function closeCodePicker(){ pickerDate = null; $("codePicker").classList.add("hidden"); }
+function openCodePicker(date){
+  pickerDate = date;
+  var code = codeOf(date), fer = holidayName(date);
+  $("pickerTitle").textContent = fmtBR(date)+" — "+DOW_FULL[date.getDay()];
+  $("pickerSub").innerHTML = "Código atual: <b>"+code+"</b> ("+esc(codeMeaning(code))+")" +
+    (fer ? " · Feriado: "+esc(fer) : "") +
+    " · Pré-marcação oficial: <b>"+defaultCode(date)+"</b>. Escolha o novo código:";
+  $("pickerGrid").innerHTML = [0,1,2,3,4,5,6,7].map(function(c){
+    var aria = "Código "+c+" — "+(isLetivoCode(c)
+      ? CODE_LABEL[c]+", dia letivo, aulas seguem o horário de "+CODE_LABEL[c]
+      : codeMeaning(c)+", sem aulas");
+    return '<button type="button" class="code-opt'+(isLetivoCode(c)?" letivo":"")+
+      (c===code?" sel":"")+'" data-code="'+c+'" aria-pressed="'+(c===code)+
+      '" aria-label="'+esc(aria)+'"><span class="big">'+c+'</span>'+
+      '<span class="lbl">'+CODE_SHORT[c]+"</span></button>";
+  }).join("");
+  $("pickerGrid").querySelectorAll("[data-code]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var d = pickerDate;
+      setCode(d, Number(btn.dataset.code));
+      save(); closeCodePicker(); renderCalendar(); refocusDay(d);
+    });
+  });
+  $("codePicker").classList.remove("hidden");
+  var sel = $("pickerGrid").querySelector(".code-opt.sel");
+  if(sel) sel.focus();
+}
+$("pickerCancel").addEventListener("click", function(){
+  var d = pickerDate; closeCodePicker(); if(d) refocusDay(d);
+});
+$("pickerRestore").addEventListener("click", function(){
+  var d = pickerDate; if(!d) return;
+  clearCode(d); save(); closeCodePicker(); renderCalendar(); refocusDay(d);
+});
+$("codePicker").addEventListener("click", function(ev){
+  if(ev.target === this){ var d = pickerDate; closeCodePicker(); if(d) refocusDay(d); }
+});
+document.addEventListener("keydown", function(ev){
+  if(ev.key==="Escape" && pickerDate){
+    var d = pickerDate; closeCodePicker(); refocusDay(d);
+  }
+});
+$("calYear").addEventListener("change", renderCalendar);
+$("calPrev").addEventListener("click", function(){ $("calYear").value = calYear-1; renderCalendar(); });
+$("calNext").addEventListener("click", function(){ $("calYear").value = calYear+1; renderCalendar(); });
+$("calRestore").addEventListener("click", function(){
+  delete editCalSet().years[calYear]; save(); renderCalendar();
+});
+$("calExport").addEventListener("click", function(){
+  var lines = ["Data;Dia da semana;Código (0-7);Tipo;Descrição"];
+  for(var m=0;m<12;m++){
+    var dim = new Date(calYear,m+1,0).getDate();
+    for(var d=1;d<=dim;d++){
+      var date = new Date(calYear,m,d), fer = holidayName(date), code = codeOf(date);
+      var desc;
+      if(fer) desc = "Feriado: "+fer+(isLetivoCode(code)
+        ? " (marcado letivo, horário de "+CODE_LABEL[code]+")" : "");
+      else if(isLetivoCode(code) && code!==weekdayCode(date))
+        desc = "Reposição/ajuste: segue o horário de "+CODE_LABEL[code];
+      else if(code===0) desc = "Dia não letivo (código 0)";
+      else if(code===6 || code===7) desc = "Fim de semana";
+      else desc = "Dia letivo";
+      lines.push(fmtBR(date)+";"+DOW_FULL[date.getDay()]+";"+code+";"+
+        (isLetivoCode(code) ? "Letivo" : "Não letivo")+";"+desc);
+    }
+  }
+  download("calendario-"+slugName(editCalSet().name)+"-"+calYear+".csv",
+    "\ufeff"+lines.join("\r\n"), "text/csv;charset=utf-8");
+});
+
+/* ---- importação do calendário ---- */
+function parseDateCell(v){
+  if(v==null || v==="") return null;
+  if(v instanceof Date && !isNaN(v)) return new Date(v.getFullYear(), v.getMonth(), v.getDate());
+  if(typeof v==="number" && v>20000 && v<80000){ /* serial do Excel */
+    var d = new Date(Math.round((v-25569)*86400000));
+    return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+  }
+  var s = String(v).trim();
+  var m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);
+  if(m){ var y=+m[3]; if(y<100) y+=2000; return new Date(y, +m[2]-1, +m[1]); }
+  m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if(m) return new Date(+m[1], +m[2]-1, +m[3]);
+  return null;
+}
+/* Código de uma célula: 0–7 direto; L/“letivo” antigo vira o número do dia
+   da semana real da data; X/“não letivo” antigo vira 0. Sem data conhecida,
+   L retorna o marcador "L" para converter depois. */
+function parseCodeCell(v, date){
+  if(typeof v==="number")
+    return (v>=0 && v<=7 && Math.floor(v)===v) ? v : null;
+  var s = norm(v);
+  if(/^[0-7]$/.test(s)) return Number(s);
+  var m = s.match(/^codigo\s*([0-7])$/);
+  if(m) return Number(m[1]);
+  if(s.indexOf("nao letivo")>=0) return 0;
+  if(s==="x" || s==="nao" || s==="n" ||
+     s==="feriado" || s==="recesso" || s==="ferias") return 0;
+  if(s==="l" || s==="letivo" || s==="sim" || s==="s" || s==="aula" ||
+     s.indexOf("letivo")>=0)
+    return date ? weekdayCode(date) : "L";
+  return null;
+}
+var MONTH_NAMES = {janeiro:0,jan:0,fevereiro:1,fev:1,marco:2,mar:2,abril:3,abr:3,maio:4,mai:4,
+  junho:5,jun:5,julho:6,jul:6,agosto:7,ago:7,setembro:8,set:8,outubro:9,out:9,
+  novembro:10,nov:10,dezembro:11,dez:11};
+function extractCalendarCodes(sheets){
+  var codes = {}; /* iso -> código 0–7 */
+  sheets.forEach(function(rows){
+    rows.forEach(function(row){
+      if(!row) return;
+      /* formato grade: mês na 1ª coluna, códigos 0–7 (ou L/X antigos) nos dias 1..31 */
+      var first = norm(row[0]);
+      var monthIdx = MONTH_NAMES[first.split(/[^a-z]+/)[0]];
+      if(monthIdx!=null){
+        var yearGuess = null;
+        var ym = String(row[0]).match(/(20\d{2})/);
+        if(ym) yearGuess = +ym[1];
+        var codeCount = 0;
+        for(var c=1;c<row.length && c<=31;c++)
+          if(parseCodeCell(row[c])!=null) codeCount++;
+        if(codeCount>=10){
+          var y = yearGuess || calYear;
+          for(var d=1; d<=31 && d<row.length; d++){
+            if(d>new Date(y,monthIdx+1,0).getDate()) continue;
+            var gdate = new Date(y, monthIdx, d);
+            var gcode = parseCodeCell(row[d], gdate);
+            if(gcode!=null) codes[iso(y,monthIdx+1,d)] = gcode;
+          }
+          return;
+        }
+      }
+      /* formato lista: uma data + um código 0–7 (ou L/X antigo) na mesma linha */
+      var date = null, dateIdx = -1;
+      row.forEach(function(cell, idx){
+        if(!date){ var parsed = parseDateCell(cell);
+          if(parsed){ date = parsed; dateIdx = idx; } }
+      });
+      if(!date) return;
+      var code = null;
+      /* procura o código primeiro nas colunas depois da data, depois nas anteriores */
+      var order = row.map(function(_, idx){ return idx; })
+        .sort(function(a,b){
+          return ((a>dateIdx?0:1)-(b>dateIdx?0:1)) || (a-b); });
+      for(var oi=0; oi<order.length && code==null; oi++){
+        if(order[oi]===dateIdx) continue;
+        code = parseCodeCell(row[order[oi]], date);
+      }
+      if(code!=null)
+        codes[iso(date.getFullYear(),date.getMonth()+1,date.getDate())] = code;
+    });
+  });
+  return codes;
+}
+$("calFile").addEventListener("change", function(){
+  var file = this.files[0]; this.value = "";
+  if(!file) return;
+  readSpreadsheet(file, function(sheets, err){
+    var box = $("calImportPreview");
+    if(err){ box.innerHTML = '<div class="alert err">'+esc(err)+'</div>'; return; }
+    var codes = extractCalendarCodes(sheets);
+    var keys = Object.keys(codes).sort();
+    if(!keys.length){
+      box.innerHTML = '<div class="alert err">Não reconheci datas com código 0–7 nesse arquivo. '+
+        'Confira se há uma coluna de datas com o código ao lado, ou uma grade de meses × dias '+
+        'preenchida com os códigos (arquivos antigos com L/X também são aceitos).</div>';
+      return;
+    }
+    var nLet = keys.filter(function(k){ return isLetivoCode(codes[k]); }).length;
+    var years = {};
+    keys.forEach(function(k){ years[k.slice(0,4)] = true; });
+    var sample = keys.slice(0,8).map(function(k){
+      var d = parseISO(k);
+      return "<tr><td>"+fmtBR(d)+"</td><td>"+DOW_FULL[d.getDay()]+'</td><td><span class="pill '+
+        (isLetivoCode(codes[k])?"letivo":"nao")+'">'+codes[k]+"</span></td><td>"+
+        esc(codeMeaning(codes[k]))+"</td></tr>";
+    }).join("");
+    box.innerHTML =
+      '<div class="alert">Prévia da importação: <b>'+keys.length+' datas</b> ('+nLet+' letivas — códigos 1 a 5, '+
+      (keys.length-nLet)+' não letivas — códigos 0, 6 e 7), ano(s): '+Object.keys(years).join(", ")+
+      '. Ao confirmar, essas marcações passam a valer no calendário <b>'+esc(editCalSet().name)+'</b> (as demais datas mantêm a pré-marcação oficial).</div>'+
+      '<div class="table-scroll"><table><thead><tr><th>Data</th><th>Dia da semana</th><th>Código</th><th>Significado</th></tr></thead>'+
+      "<tbody>"+sample+"</tbody></table></div>"+
+      (keys.length>8 ? '<p class="hint">Mostrando as 8 primeiras datas.</p>' : "")+
+      '<div class="row" style="margin-top:10px">'+
+      '<button class="btn primary shrink" id="calImportOk" type="button">Confirmar importação</button>'+
+      '<button class="btn shrink" id="calImportCancel" type="button">Cancelar</button></div>';
+    $("calImportOk").addEventListener("click", function(){
+      keys.forEach(function(k){ setCode(parseISO(k), codes[k]); });
+      save();
+      calYear = +keys[0].slice(0,4); $("calYear").value = calYear;
+      box.innerHTML = '<div class="alert ok">Calendário importado para <b>'+
+        esc(editCalSet().name)+'</b>: '+keys.length+' datas aplicadas.</div>';
+      renderCalendar();
+    });
+    $("calImportCancel").addEventListener("click", function(){ box.innerHTML=""; });
+  });
+});
+
+/* ================= leitura de planilhas / PDF ================= */
+function readSpreadsheet(file, cb){
+  if(typeof XLSX === "undefined"){
+    cb(null, "A biblioteca de leitura de Excel não carregou (sem internet?). Tente de novo conectado.");
+    return;
+  }
+  file.arrayBuffer().then(function(buf){
+    try{
+      var wb = XLSX.read(buf, {type:"array", cellDates:true});
+      var sheets = wb.SheetNames.map(function(name){
+        return { name:name,
+          rows: XLSX.utils.sheet_to_json(wb.Sheets[name], {header:1, defval:"", raw:true}) };
+      });
+      cb(sheets.map(function(s){ return s.rows; }), null, sheets);
+    }catch(e){ cb(null, "Não consegui ler esse arquivo. Confira se é um Excel/CSV válido."); }
+  }).catch(function(){ cb(null, "Não consegui abrir o arquivo selecionado."); });
+}
+function readPdfLines(file, cb){
+  if(typeof pdfjsLib === "undefined"){
+    cb(null, "A biblioteca de leitura de PDF não carregou (sem internet?). Tente de novo conectado.");
+    return;
+  }
+  pdfjsLib.GlobalWorkerOptions.workerSrc =
+    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  file.arrayBuffer().then(function(buf){
+    return pdfjsLib.getDocument({data:buf}).promise;
+  }).then(function(pdf){
+    var lines = [], allItems = [], chain = Promise.resolve();
+    for(var p=1;p<=pdf.numPages;p++){
+      (function(pageNum){
+        chain = chain.then(function(){ return pdf.getPage(pageNum); })
+          .then(function(page){ return page.getTextContent(); })
+          .then(function(tc){
+            var byY = {};
+            tc.items.forEach(function(it){
+              if(String(it.str).trim())
+                allItems.push({page:pageNum, x:it.transform[4], y:it.transform[5],
+                               w:it.width||0, s:String(it.str)});
+              var y = Math.round(it.transform[5]);
+              if(!byY[y]) byY[y] = [];
+              byY[y].push({x:it.transform[4], s:it.str});
+            });
+            Object.keys(byY).map(Number).sort(function(a,b){return b-a;}).forEach(function(y){
+              var line = byY[y].sort(function(a,b){return a.x-b.x;})
+                .map(function(o){return o.s;}).join("  ").replace(/\s+/g," ").trim();
+              if(line) lines.push(line);
+            });
+          });
+      })(p);
+    }
+    return chain.then(function(){ cb(lines, null, allItems); });
+  }).catch(function(){ cb(null, "Não consegui ler esse PDF. Se ele for uma imagem escaneada, exporte o horário em Excel."); });
+}
+
+/* ================= horário: interpretação ================= */
+var WEEKDAYS = [ /* [jsDay, nomes] */
+  [1,["segunda","segunda-feira","seg","2a","2ª"]],
+  [2,["terca","terça","terca-feira","terça-feira","ter","3a","3ª"]],
+  [3,["quarta","quarta-feira","qua","4a","4ª"]],
+  [4,["quinta","quinta-feira","qui","5a","5ª"]],
+  [5,["sexta","sexta-feira","sex","6a","6ª"]],
+  [6,["sabado","sábado","sab","sáb"]]
+];
+function weekdayOf(v){
+  var s = norm(v).replace(/[^a-z0-9ª]/g,"");
+  for(var i=0;i<WEEKDAYS.length;i++){
+    var names = WEEKDAYS[i][1];
+    for(var j=0;j<names.length;j++){
+      if(s === norm(names[j]).replace(/[^a-z0-9ª]/g,"")) return WEEKDAYS[i][0];
+    }
+  }
+  return null;
+}
+function countAulas(v){
+  if(v==null || v==="") return 0;
+  if(typeof v==="number") return Math.max(0, Math.round(v));
+  var s = String(v).trim();
+  if(/^\d+$/.test(s)) return parseInt(s,10);
+  var n = norm(s);
+  if(n==="x" || n==="sim" || n==="s") return 1;
+  var m = s.match(/(\d+)\s*aula/);
+  if(m) return parseInt(m[1],10);
+  var times = s.match(/\d{1,2}[:h]\d{2}/g);
+  if(times) return times.length;
+  if(s) return 1; /* texto qualquer numa célula de dia = 1 aula (ex.: nome do componente) */
+  return 0;
+}
+function newSchedRow(prof, turma, comp){
+  return { id:uid(), professor:String(prof||"").trim(), turma:String(turma||"").trim(),
+           componente:String(comp||"").trim(), dias:{1:0,2:0,3:0,4:0,5:0,6:0},
+           horarios:{1:[],2:[],3:[],4:[],5:[],6:[]} };
+}
+function sortHorarios(list){
+  return (list||[]).slice().sort(function(a,b){
+    function mins(s){ var m=String(s).match(/(\d{1,2})[:h](\d{2})/);
+      return m ? (+m[1])*60+(+m[2]) : 9999; }
+    return mins(a)-mins(b);
+  });
+}
+function mergeSchedRows(rows){
+  var map = {};
+  rows.forEach(function(r){
+    if(!r.turma) return; /* professor pode estar vazio: grade da escola não traz o nome */
+    r.professor = String(r.professor||"").trim();
+    r.componente = String(r.componente||"").trim();
+    if(!r.horarios) r.horarios = {1:[],2:[],3:[],4:[],5:[],6:[]};
+    var key = norm(r.professor)+"|"+norm(r.turma)+"|"+norm(r.componente);
+    if(!map[key]) map[key] = r;
+    else for(var d=1;d<=6;d++){
+      map[key].dias[d] += (r.dias[d]||0);
+      map[key].horarios[d] = sortHorarios((map[key].horarios[d]||[]).concat(r.horarios[d]||[]));
+    }
+  });
+  return Object.keys(map).map(function(k){ return map[k]; })
+    .filter(function(r){ return [1,2,3,4,5,6].some(function(d){ return r.dias[d]>0; }); });
+}
+/* Dia da semana a partir da coluna A da grade, mesmo com letras separadas
+   por quebras de linha/espaços ("S\ne g u n d a\n-\nf e i r a" = Segunda-feira). */
+function weekdayFromGradeCell(v){
+  var s = norm(v).replace(/[^a-z]/g,"");
+  if(!s) return null;
+  var names = [[1,"segunda"],[2,"terca"],[3,"quarta"],[4,"quinta"],[5,"sexta"],[6,"sabado"]];
+  for(var i=0;i<names.length;i++) if(s.indexOf(names[i][1])===0) return names[i][0];
+  return weekdayOf(v);
+}
+function isEmptySlot(v){
+  var s = String(v==null?"":v).trim();
+  return !s || /^[-–—\s]*x[-–—\s]*$/i.test(s) || s==="—" || s==="-";
+}
+function cleanHorario(v){
+  var s = String(v==null?"":v).replace(/\s+/g," ").trim();
+  return /\d{1,2}[:h]\d{2}/.test(s) ? s : "";
+}
+/* Modelo da escola: turmas no cabeçalho (coluna C em diante), dia da semana na
+   coluna A (mesclado, letras separadas), horário na coluna B e o componente em
+   cada célula da grade; "-X-"/vazio = sem aula. Sem nome de professor. */
+function parseGradeSheets(sheets){
+  var out = [], foundGrade = false;
+  sheets.forEach(function(sheet){
+    var rows = sheet.rows || [];
+    var headerIdx = -1, turmaCols = [];
+    for(var i=0;i<Math.min(rows.length,6) && headerIdx<0;i++){
+      var row = rows[i] || [], cols = [];
+      for(var c=2;c<row.length;c++){
+        var v = String(row[c]==null?"":row[c]).trim();
+        if(v) cols.push({col:c, turma:v});
+      }
+      if(cols.length>=3){
+        /* confirma: abaixo há linhas com horário na coluna B */
+        var timeRows = 0;
+        for(var r=i+1;r<rows.length;r++)
+          if(rows[r] && cleanHorario(rows[r][1])) timeRows++;
+        if(timeRows>=3){ headerIdx = i; turmaCols = cols; }
+      }
+    }
+    if(headerIdx<0) return;
+    foundGrade = true;
+    var byCombo = {};
+    var hasDayCol = rows.slice(headerIdx+1).some(function(r){
+      return r && weekdayFromGradeCell(r[0]); });
+    var currentDay = null, blockDay = 0, lastStart = null;
+    for(var r2=headerIdx+1;r2<rows.length;r2++){
+      var row2 = rows[r2] || [];
+      var day = weekdayFromGradeCell(row2[0]);
+      if(day) currentDay = day;
+      var horario = cleanHorario(row2[1]);
+      var hasCells = turmaCols.some(function(tc){
+        return !isEmptySlot(row2[tc.col]); });
+      if(!horario && !hasCells) continue; /* linha separadora entre os dias */
+      if(!hasDayCol){
+        /* sem dia na coluna A: cada bloco que recomeça no 1º horário é o dia seguinte */
+        var startM = horario.match(/(\d{1,2})[:h](\d{2})/);
+        var start = startM ? (+startM[1])*60+(+startM[2]) : null;
+        if(start!=null && (lastStart==null || start<=lastStart)) blockDay++;
+        if(start!=null) lastStart = start;
+        currentDay = Math.min(6, Math.max(1, blockDay));
+      }
+      if(!currentDay) continue;
+      turmaCols.forEach(function(tc){
+        var comp = String(row2[tc.col]==null?"":row2[tc.col]).replace(/\s+/g," ").trim();
+        if(isEmptySlot(comp)) return;
+        var key = norm(tc.turma)+"|"+norm(comp);
+        if(!byCombo[key]) byCombo[key] = newSchedRow("", tc.turma, comp);
+        byCombo[key].dias[currentDay] += 1;
+        if(horario) byCombo[key].horarios[currentDay].push(horario);
+      });
+    }
+    Object.keys(byCombo).forEach(function(k){ out.push(byCombo[k]); });
+  });
+  if(!foundGrade) return null;
+  out.forEach(function(r){
+    for(var d=1;d<=6;d++) r.horarios[d] = sortHorarios(r.horarios[d]);
+  });
+  return mergeSchedRows(out);
+}
+/* Interpreta planilhas: formato longo (Professor/Turma/Dia/Qtd) ou largo (dias nas colunas).
+   mapping opcional força índices de coluna. */
+function parseScheduleSheets(sheets, mapping){
+  if(!mapping){
+    var grade = parseGradeSheets(sheets);
+    if(grade && grade.length) return grade;
+  }
+  var out = [];
+  sheets.forEach(function(sheet){
+    var rows = sheet.rows;
+    var headerIdx = -1, cols = null;
+    for(var i=0;i<Math.min(rows.length,15);i++){
+      var row = rows[i] || [];
+      var found = {prof:-1,turma:-1,comp:-1,dia:-1,qtd:-1,diasCols:{}};
+      row.forEach(function(cell, c){
+        var s = norm(cell);
+        var wd = weekdayOf(cell);
+        if(wd) found.diasCols[wd] = c;
+        else if(/professor|docente|educador/.test(s)) found.prof = c;
+        else if(/turma|classe|sala/.test(s)) found.turma = c;
+        else if(/componente|disciplina|materia/.test(s)) found.comp = c;
+        else if(/^dia/.test(s)) found.dia = c;
+        else if(/aula|quantidade|qtd|horario/.test(s)) found.qtd = c;
+      });
+      var nDias = Object.keys(found.diasCols).length;
+      if(found.prof>=0 || found.turma>=0 || nDias>=3 || (found.dia>=0 && found.qtd>=0)){
+        headerIdx = i; cols = found; break;
+      }
+    }
+    if(mapping){
+      cols = cols || {prof:-1,turma:-1,comp:-1,dia:-1,qtd:-1,diasCols:{}};
+      ["prof","turma","comp","dia","qtd"].forEach(function(k){
+        if(mapping[k]!=null && mapping[k]>=0) cols[k] = mapping[k];
+      });
+      if(headerIdx<0) headerIdx = 0;
+    }
+    if(!cols) return;
+    var wide = Object.keys(cols.diasCols).length>=2;
+    for(var r=headerIdx+1;r<rows.length;r++){
+      var row2 = rows[r] || [];
+      if(row2.every(function(c){ return String(c).trim()===""; })) continue;
+      var prof = cols.prof>=0 ? row2[cols.prof] : "";
+      var turma = cols.turma>=0 ? row2[cols.turma] : sheet.name;
+      var comp = cols.comp>=0 ? row2[cols.comp] : "";
+      if(!String(prof).trim() && cols.prof>=0) continue;
+      if(wide){
+        var rec = newSchedRow(prof, turma, comp);
+        Object.keys(cols.diasCols).forEach(function(d){
+          rec.dias[d] = countAulas(row2[cols.diasCols[d]]);
+        });
+        out.push(rec);
+      }else if(cols.dia>=0){
+        var wd2 = weekdayOf(row2[cols.dia]);
+        if(!wd2) continue;
+        var rec2 = newSchedRow(prof, turma, comp);
+        rec2.dias[wd2] = cols.qtd>=0 ? countAulas(row2[cols.qtd]) : 1;
+        out.push(rec2);
+      }
+    }
+  });
+  return mergeSchedRows(out);
+}
+/* Mesma grade em PDF: turmas no cabeçalho viram colunas (pela posição x),
+   cada linha com horário na esquerda é um horário de aula, e o texto de cada
+   célula é casado à turma mais próxima. Quantidade de turmas, dias (inclusive
+   sábado) e horários por dia é detectada do arquivo — nada é fixo. */
+function parseGradePdfItems(items){
+  if(!items || !items.length) return null;
+  var turmaRe = /\d+\s*º|\bEM\b|\bEF\b|\bano\b/i;
+  var timeRe = /\d{1,2}[:h]\d{2}/;
+  var headerItems = items.filter(function(it){
+    return turmaRe.test(it.s) && !timeRe.test(it.s);
+  });
+  if(headerItems.length < 3) return null;
+  /* colunas: agrupa itens do cabeçalho por x próximo (rótulo pode quebrar em linhas) */
+  var cols = [];
+  headerItems.slice().sort(function(a,b){ return a.x-b.x; }).forEach(function(it){
+    var cx = it.x + (it.w||0)/2;
+    var col = null;
+    cols.forEach(function(c){ if(Math.abs(c.cx-cx) < 14) col = c; });
+    if(!col){ col = {cx:cx, parts:[]}; cols.push(col); }
+    col.parts.push(it);
+    col.cx = col.parts.reduce(function(s,p){ return s+p.x+(p.w||0)/2; },0)/col.parts.length;
+  });
+  if(cols.length < 3) return null;
+  cols.sort(function(a,b){ return a.cx-b.cx; });
+  cols.forEach(function(c){
+    c.turma = c.parts.slice().sort(function(a,b){
+      return (a.page-b.page) || (b.y-a.y) || (a.x-b.x);
+    }).map(function(p){ return p.s.trim(); }).join(" ").replace(/\s+/g," ").trim();
+  });
+  var firstColX = cols[0].cx;
+  var spacings = [];
+  for(var i=1;i<cols.length;i++) spacings.push(cols[i].cx-cols[i-1].cx);
+  var colSpacing = spacings.length
+    ? spacings.slice().sort(function(a,b){return a-b;})[Math.floor(spacings.length/2)] : 60;
+  /* linhas de horário: itens com hora à esquerda das turmas */
+  var timeItems = items.filter(function(it){
+    return timeRe.test(it.s) && it.x + (it.w||0)/2 < firstColX - colSpacing*0.4;
+  });
+  if(timeItems.length < 3) return null;
+  var slots = [];
+  timeItems.slice().sort(function(a,b){ return (a.page-b.page)||(b.y-a.y); })
+    .forEach(function(it){
+      var slot = null;
+      slots.forEach(function(s){
+        if(s.page===it.page && Math.abs(s.y-it.y)<5) slot = s; });
+      if(!slot){ slot = {page:it.page, y:it.y, parts:[]}; slots.push(slot); }
+      slot.parts.push(it);
+    });
+  slots.sort(function(a,b){ return (a.page-b.page)||(b.y-a.y); });
+  slots.forEach(function(s){
+    s.horario = s.parts.slice().sort(function(a,b){ return a.x-b.x; })
+      .map(function(p){ return p.s.trim(); }).join(" ").replace(/\s+/g," ").trim();
+    var m = s.horario.match(/(\d{1,2})[:h](\d{2})/);
+    s.start = m ? (+m[1])*60+(+m[2]) : null;
+  });
+  /* dias: letras empilhadas à esquerda formam os nomes dos dias, em ordem */
+  var timeX = Math.min.apply(null, timeItems.map(function(it){ return it.x; }));
+  var leftItems = items.filter(function(it){
+    return it.x + (it.w||0) < timeX + 2 && !timeRe.test(it.s);
+  }).sort(function(a,b){ return (a.page-b.page)||(b.y-a.y)||(a.x-b.x); });
+  var letters = norm(leftItems.map(function(it){ return it.s; }).join("")).replace(/[^a-z]/g,"");
+  var dayNames = [[1,"segunda"],[2,"terca"],[3,"quarta"],[4,"quinta"],[5,"sexta"],[6,"sabado"]];
+  var daySeq = [], pos = 0;
+  while(pos < letters.length){
+    var matched = null;
+    dayNames.forEach(function(dn){
+      if(letters.substr(pos, dn[1].length) === dn[1]) matched = dn; });
+    if(matched){ daySeq.push(matched[0]); pos += matched[1].length;
+      if(letters.substr(pos,5)==="feira") pos += 5;
+    } else pos++;
+  }
+  /* blocos: novo dia quando o horário recomeça (volta ao início do turno) */
+  var block = -1, lastStart = null;
+  slots.forEach(function(s){
+    if(s.start!=null && (lastStart==null || s.start <= lastStart)) block++;
+    if(s.start!=null) lastStart = s.start;
+    s.day = daySeq[block] || Math.min(6, block+1);
+  });
+  /* células: texto casado à coluna de turma e à linha de horário mais próximas */
+  var slotYs = slots.map(function(s){ return s.y; });
+  var yGaps = [];
+  for(var j=1;j<slots.length;j++)
+    if(slots[j].page===slots[j-1].page) yGaps.push(Math.abs(slots[j].y-slots[j-1].y));
+  var yTol = yGaps.length
+    ? Math.max(9, yGaps.slice().sort(function(a,b){return a-b;})[Math.floor(yGaps.length/2)]*0.62)
+    : 14;
+  var cells = {};
+  items.forEach(function(it){
+    var txt = it.s.trim();
+    if(!txt || timeRe.test(txt)) return;
+    if(headerItems.indexOf(it)>=0 || leftItems.indexOf(it)>=0) return;
+    var cx = it.x + (it.w||0)/2;
+    var bestCol = null, bestDx = 1e9;
+    cols.forEach(function(c){
+      var dx = Math.abs(c.cx-cx);
+      if(dx<bestDx){ bestDx = dx; bestCol = c; }
+    });
+    if(!bestCol || bestDx > colSpacing*0.62) return;
+    var bestSlot = null, bestDy = 1e9;
+    slots.forEach(function(s){
+      if(s.page!==it.page) return;
+      var dy = Math.abs(s.y-it.y);
+      if(dy<bestDy){ bestDy = dy; bestSlot = s; }
+    });
+    if(!bestSlot || bestDy > yTol) return;
+    var key = slots.indexOf(bestSlot)+"|"+bestCol.turma;
+    if(!cells[key]) cells[key] = {slot:bestSlot, turma:bestCol.turma, parts:[]};
+    cells[key].parts.push(it);
+  });
+  var byCombo = {};
+  Object.keys(cells).forEach(function(k){
+    var cell = cells[k];
+    var comp = cell.parts.slice().sort(function(a,b){
+      return (b.y-a.y)||(a.x-b.x);
+    }).map(function(p){ return p.s.trim(); }).join(" ").replace(/\s+/g," ").trim();
+    if(isEmptySlot(comp)) return;
+    var key = norm(cell.turma)+"|"+norm(comp);
+    if(!byCombo[key]) byCombo[key] = newSchedRow("", cell.turma, comp);
+    byCombo[key].dias[cell.slot.day] += 1;
+    if(cell.slot.horario) byCombo[key].horarios[cell.slot.day].push(cell.slot.horario);
+  });
+  var out = Object.keys(byCombo).map(function(k){ return byCombo[k]; });
+  if(!out.length) return null;
+  out.forEach(function(r){
+    for(var d=1;d<=6;d++) r.horarios[d] = sortHorarios(r.horarios[d]);
+  });
+  return mergeSchedRows(out);
+}
+function parseSchedulePdfLines(lines){
+  var out = [];
+  lines.forEach(function(line){
+    var s = norm(line);
+    var found = [];
+    WEEKDAYS.forEach(function(w){
+      w[1].forEach(function(name){
+        var idx = s.indexOf(norm(name));
+        if(idx>=0 && !found.some(function(f){return f.day===w[0];})){
+          var after = line.slice(idx + name.length, idx + name.length + 14);
+          var m = after.match(/[:\-]?\s*(\d+)\s*(aulas?)?/);
+          found.push({day:w[0], idx:idx, qtd: m ? parseInt(m[1],10) : 1});
+        }
+      });
+    });
+    if(!found.length) return;
+    var firstIdx = Math.min.apply(null, found.map(function(f){return f.idx;}));
+    var head = line.slice(0, firstIdx).replace(/[;|,\-–—:]+$/,"").trim();
+    var parts = head.split(/\s{2,}|;|\||\s[-–—]\s/)
+      .map(function(p){ return p.replace(/[\s\-–—:;,|]+$/,"").trim(); }).filter(Boolean);
+    if(parts.length<2){
+      parts = head.split(/\s+/);
+      if(parts.length<2) return;
+      /* último token vira turma se parecer turma (contém dígito/º) */
+      var last = parts[parts.length-1];
+      if(/\d|º/.test(last)) parts = [parts.slice(0,-1).join(" "), last];
+      else return;
+    }
+    var rec = newSchedRow(parts[0], parts[1], parts[2]||"");
+    found.forEach(function(f){ rec.dias[f.day] += f.qtd; });
+    out.push(rec);
+  });
+  return mergeSchedRows(out);
+}
+function horariosTxt(r){
+  var parts = [];
+  [1,2,3,4,5,6].forEach(function(d){
+    if(r.horarios && r.horarios[d] && r.horarios[d].length)
+      parts.push(DOW_SHORT[d]+": "+r.horarios[d].join(", "));
+  });
+  return parts.join(" · ");
+}
+function schedPreviewHTML(rows, sourceLabel){
+  if(!rows.length){
+    return '<div class="alert err">Não reconheci o horário em '+esc(sourceLabel)+
+      '. Confira se é a grade da escola (turmas na primeira linha, dia da semana na coluna A, '+
+      'horário na coluna B e componente em cada célula) ou uma planilha com Professor, Turma e '+
+      'dias da semana — ou cadastre manualmente abaixo.</div>';
+  }
+  var profs = {}, turmas = {}, comps = {}, semProf = 0, totalAulas = 0;
+  rows.forEach(function(r){
+    if(r.professor) profs[r.professor]=1; else semProf++;
+    turmas[r.turma]=1; if(r.componente) comps[r.componente]=1;
+    [1,2,3,4,5,6].forEach(function(d){ totalAulas += r.dias[d]||0; });
+  });
+  var sorted = rows.slice().sort(function(a,b){
+    return (a.turma+"|"+a.componente).localeCompare(b.turma+"|"+b.componente,"pt-BR");
+  });
+  var body = sorted.map(function(r){
+    var dias = [1,2,3,4,5,6].map(function(d){
+      return r.dias[d] ? DOW_SHORT[d]+" "+r.dias[d] : "—";
+    }).join(" · ");
+    var hor = horariosTxt(r);
+    return "<tr><td>"+esc(r.turma)+"</td><td>"+esc(r.componente||"—")+"</td><td>"+
+      esc(r.professor||"a atribuir")+"</td><td>"+dias+
+      (hor ? '<div class="horarios-txt">'+esc(hor)+"</div>" : "")+"</td></tr>";
+  }).join("");
+  var turmaList = Object.keys(turmas).sort(function(a,b){
+    return a.localeCompare(b,"pt-BR"); });
+  return '<div class="alert">Prévia de '+esc(sourceLabel)+': <b>'+turmaList.length+' turma(s)</b> · '+
+    Object.keys(comps).length+' componente(s) · <b>'+rows.length+
+    ' combinações turma+componente</b> · '+totalAulas+' aulas por semana'+
+    (Object.keys(profs).length ? ' · '+Object.keys(profs).length+' professor(es)' : "")+
+    (semProf ? '. <b>'+semProf+' combinação(ões) sem professor</b> — depois de confirmar, '+
+      'atribua os nomes na lista “Professores por turma e componente” logo abaixo' : "")+
+    '. Confira e escolha como aplicar.</div>'+
+    '<div class="turma-chips">'+turmaList.map(function(t){
+      return '<span class="chip">'+esc(t)+"</span>"; }).join("")+"</div>"+
+    '<div class="preview-scroll"><table><thead><tr><th>Turma</th><th>Componente</th>'+
+    '<th>Professor</th><th>Aulas por dia (seg–sáb) e horários</th></tr></thead><tbody>'+
+    body+"</tbody></table></div>"+
+    '<div class="row" style="margin-top:10px">'+
+    '<button class="btn primary shrink" id="horImportReplace" type="button">Substituir este horário</button>'+
+    '<button class="btn shrink" id="horImportAppend" type="button">Adicionar a este horário</button>'+
+    '<button class="btn shrink" id="horImportCancel" type="button">Cancelar</button></div>';
+}
+/* Ao reimportar a grade, mantém os professores já atribuídos por turma+componente. */
+function carryProfessors(rows){
+  var known = {};
+  schedRows().forEach(function(r){
+    if(r.professor) known[norm(r.turma)+"|"+norm(r.componente)] = r.professor;
+  });
+  var kept = 0;
+  rows.forEach(function(r){
+    if(!r.professor && known[norm(r.turma)+"|"+norm(r.componente)]){
+      r.professor = known[norm(r.turma)+"|"+norm(r.componente)]; kept++;
+    }
+  });
+  return kept;
+}
+function wireSchedPreview(rows){
+  var box = $("horImportPreview");
+  function done(msg){
+    box.innerHTML = '<div class="alert ok">'+msg+'</div>';
+    save(); renderSchedule();
+  }
+  var rep = $("horImportReplace"), app = $("horImportAppend"), can = $("horImportCancel");
+  if(rep) rep.addEventListener("click", function(){
+    var kept = carryProfessors(rows);
+    setSchedRows(mergeSchedRows(rows));
+    done("Horário <b>"+esc(editSchedSet().name)+"</b> substituído: "+schedRows().length+" combinações turma+componente carregadas."+
+      (kept ? " "+kept+" professor(es) já atribuído(s) foram mantidos." : "")+
+      " Atribua os professores na lista abaixo.");
+  });
+  if(app) app.addEventListener("click", function(){
+    var kept = carryProfessors(rows);
+    /* combinação já existente é atualizada (não duplicada) */
+    var importedKeys = {};
+    rows.forEach(function(r){ importedKeys[norm(r.turma)+"|"+norm(r.componente)] = true; });
+    var rest = schedRows().filter(function(r){
+      return !importedKeys[norm(r.turma)+"|"+norm(r.componente)]; });
+    setSchedRows(mergeSchedRows(rest.concat(rows)));
+    done("Horário <b>"+esc(editSchedSet().name)+"</b> atualizado: agora são "+schedRows().length+" combinações turma+componente."+
+      (kept ? " "+kept+" professor(es) já atribuído(s) foram mantidos." : ""));
+  });
+  if(can) can.addEventListener("click", function(){ box.innerHTML=""; });
+}
+$("horFile").addEventListener("change", function(){
+  var file = this.files[0]; this.value = "";
+  if(!file) return;
+  var box = $("horImportPreview");
+  box.innerHTML = '<div class="alert">Lendo o arquivo…</div>';
+  if(/\.pdf$/i.test(file.name)){
+    readPdfLines(file, function(lines, err, items){
+      if(err){ box.innerHTML = '<div class="alert err">'+esc(err)+'</div>'; return; }
+      var rows = parseGradePdfItems(items) || parseSchedulePdfLines(lines);
+      box.innerHTML = schedPreviewHTML(rows, "o PDF");
+      wireSchedPreview(rows);
+    });
+  }else{
+    readSpreadsheet(file, function(_rows, err, sheets){
+      if(err){ box.innerHTML = '<div class="alert err">'+esc(err)+'</div>'; return; }
+      var rows = parseScheduleSheets(sheets);
+      /* mapeamento flexível: permite corrigir as colunas se a detecção falhar */
+      var maxCols = 0, headerRow = [];
+      sheets.forEach(function(sh){
+        sh.rows.slice(0,15).forEach(function(r){ if(r.length>maxCols){ maxCols=r.length; headerRow=r; } });
+      });
+      var opts = '<option value="-1">(automático)</option>';
+      for(var c=0;c<maxCols;c++){
+        opts += '<option value="'+c+'">Coluna '+(c+1)+
+          (headerRow[c] ? " — "+esc(String(headerRow[c]).slice(0,28)) : "")+"</option>";
+      }
+      box.innerHTML =
+        '<details '+(rows.length?"":"open")+'><summary>Ajustar colunas manualmente (se a leitura automática não reconhecer)</summary>'+
+        '<div class="row" style="margin-top:10px">'+
+        '<label class="f"><span>Coluna do professor</span><select id="mapProf">'+opts+'</select></label>'+
+        '<label class="f"><span>Coluna da turma</span><select id="mapTurma">'+opts+'</select></label>'+
+        '<label class="f"><span>Coluna do componente</span><select id="mapComp">'+opts+'</select></label>'+
+        '<label class="f"><span>Coluna do dia da semana</span><select id="mapDia">'+opts+'</select></label>'+
+        '<label class="f"><span>Coluna do nº de aulas</span><select id="mapQtd">'+opts+'</select></label>'+
+        '</div><button class="btn small" id="mapApply" type="button">Reler com essas colunas</button></details>'+
+        '<div id="horPreviewBody" style="margin-top:12px">'+schedPreviewHTML(rows,"a planilha")+"</div>";
+      wireSchedPreview(rows);
+      $("mapApply").addEventListener("click", function(){
+        var mapping = { prof:+$("mapProf").value, turma:+$("mapTurma").value,
+          comp:+$("mapComp").value, dia:+$("mapDia").value, qtd:+$("mapQtd").value };
+        var rows2 = parseScheduleSheets(sheets, mapping);
+        $("horPreviewBody").innerHTML = schedPreviewHTML(rows2, "a planilha");
+        wireSchedPreview(rows2);
+      });
+    });
+  }
+});
+
+/* ================= horário: cadastro manual e lista ================= */
+var editingId = null;
+(function buildDayInputs(){
+  $("sfDias").innerHTML = [1,2,3,4,5,6].map(function(d){
+    return '<label>'+DOW_FULL[d].replace("-feira","")+
+      '<input type="number" id="sfDia'+d+'" aria-label="Aulas na '+DOW_FULL[d]+'" min="0" max="12" step="1" value="0"></label>';
+  }).join("");
+})();
+function clearSchedForm(){
+  editingId = null;
+  $("sfProf").value = ""; $("sfTurma").value = ""; $("sfComp").value = "";
+  [1,2,3,4,5,6].forEach(function(d){ $("sfDia"+d).value = 0; });
+  $("schedFormTitle").textContent = "Cadastrar linha do horário";
+  $("sfSave").textContent = "Adicionar ao horário";
+  $("sfCancel").classList.add("hidden");
+}
+$("sfSave").addEventListener("click", function(){
+  var prof = $("sfProf").value.trim(), turma = $("sfTurma").value.trim();
+  var msg = $("sfMsg");
+  if(!turma){
+    msg.innerHTML = '<div class="alert err">Informe a turma.</div>'; return;
+  }
+  var rec = newSchedRow(prof, turma, $("sfComp").value);
+  var total = 0;
+  [1,2,3,4,5,6].forEach(function(d){
+    rec.dias[d] = Math.max(0, Math.min(12, parseInt($("sfDia"+d).value,10)||0));
+    total += rec.dias[d];
+  });
+  if(!total){
+    msg.innerHTML = '<div class="alert err">Informe pelo menos 1 aula em algum dia da semana.</div>'; return;
+  }
+  if(editingId){
+    rec.id = editingId;
+    var old = schedRows().filter(function(r){ return r.id===editingId; })[0];
+    if(old && old.horarios){
+      /* mantém os horários da grade nos dias cuja quantidade não mudou */
+      [1,2,3,4,5,6].forEach(function(d){
+        if(rec.dias[d] === (old.dias[d]||0)) rec.horarios[d] = old.horarios[d]||[];
+      });
+    }
+    setSchedRows(mergeSchedRows(schedRows().map(function(r){
+      return r.id===editingId ? rec : r; })));
+    msg.innerHTML = '<div class="alert ok">Linha atualizada.</div>';
+  }else{
+    setSchedRows(mergeSchedRows(schedRows().concat([rec])));
+    msg.innerHTML = '<div class="alert ok">Linha adicionada ao horário.</div>';
+  }
+  save(); clearSchedForm(); renderSchedule();
+});
+$("sfCancel").addEventListener("click", clearSchedForm);
+$("sfExample").addEventListener("click", function(){
+  var ex = newSchedRow("Professor Exemplo", "Turma Exemplo 1", "Matemática");
+  ex.dias[1]=2; ex.dias[3]=2; ex.dias[5]=1; ex.exemplo = true;
+  setSchedRows(mergeSchedRows(schedRows().concat([ex])));
+  schedRows().forEach(function(r){
+    if(norm(r.professor)==="professor exemplo") r.exemplo = true;
+  });
+  save(); renderSchedule();
+  $("sfMsg").innerHTML = '<div class="alert ok">Exemplo fictício inserido (seg 2, qua 2, sex 1). '+
+    'Use-o para testar a calculadora e exclua quando for carregar o horário real.</div>';
+});
+$("schedSearch").addEventListener("input", renderSchedule);
+
+/* ================= atribuição de professores ================= */
+function renderAssign(){
+  var card = $("assignCard");
+  if(!schedRows().length){ card.classList.add("hidden"); return; }
+  card.classList.remove("hidden");
+  var comProf = schedRows().filter(function(r){ return r.professor; }).length;
+  $("assignSummary").innerHTML = "Em <b>"+esc(editSchedSet().name)+"</b>: <b>"+comProf+" de "+schedRows().length+
+    "</b> combinações turma+componente já têm professor atribuído"+
+    (comProf<schedRows().length
+      ? " — faltam <b>"+(schedRows().length-comProf)+"</b> (destacadas na lista)."
+      : ". Todas atribuídas!")+
+    " Na Calculadora, dá para buscar por turma+componente mesmo sem professor, "+
+    "e por professor nas combinações já atribuídas.";
+  var comps = uniqueSorted(schedRows().map(function(r){ return r.componente; }));
+  fillSelect($("quickComp"), comps);
+  var turmas = uniqueSorted(schedRows().map(function(r){ return r.turma; }));
+  [["assignTurmaFilter", turmas, "Todas as turmas"],
+   ["assignCompFilter", comps, "Todos os componentes"]].forEach(function(cfg){
+    var sel = $(cfg[0]), cur = sel.value;
+    sel.innerHTML = '<option value="">'+cfg[2]+"</option>" + cfg[1].map(function(v){
+      return '<option value="'+esc(v)+'">'+esc(v)+"</option>"; }).join("");
+    if(cfg[1].indexOf(cur)>=0) sel.value = cur;
+  });
+  renderAssignList();
+}
+function renderAssignList(){
+  var turmaF = $("assignTurmaFilter").value, compF = $("assignCompFilter").value;
+  var q = norm($("assignSearch").value), onlyEmpty = $("assignOnlyEmpty").checked;
+  var rows = schedRows().filter(function(r){
+    if(turmaF && r.turma!==turmaF) return false;
+    if(compF && r.componente!==compF) return false;
+    if(onlyEmpty && r.professor) return false;
+    if(q && norm(r.turma+" "+r.componente+" "+r.professor).indexOf(q)<0) return false;
+    return true;
+  }).slice().sort(function(a,b){
+    return (a.turma+"|"+a.componente).localeCompare(b.turma+"|"+b.componente,"pt-BR");
+  });
+  if(!rows.length){
+    $("assignList").innerHTML = '<p class="hint">Nenhuma combinação encontrada com esses filtros.</p>';
+    return;
+  }
+  $("assignList").innerHTML =
+    '<p class="hint">Mostrando '+rows.length+' combinação(ões). Digite o professor e saia do campo para salvar.</p>'+
+    '<div class="assign-scroll" id="assignScroll"><table><thead><tr><th>Turma</th>'+
+    '<th>Componente</th><th>Aulas/semana</th><th>Professor</th></tr></thead><tbody>'+
+    rows.map(function(r){
+      var dias = [1,2,3,4,5,6].filter(function(d){ return r.dias[d]; })
+        .map(function(d){ return DOW_SHORT[d]+" "+r.dias[d]; }).join(" · ");
+      return '<tr'+(r.professor?"":' class="sem-prof"')+"><td>"+esc(r.turma)+"</td><td>"+
+        esc(r.componente||"—")+"</td><td>"+dias+"</td>"+
+        '<td><input type="text" data-assign="'+r.id+'" list="dlProfs" value="'+
+        esc(r.professor)+'" placeholder="Nome do professor" aria-label="Professor de '+
+        esc(r.componente||"")+" na turma "+esc(r.turma)+'"></td></tr>';
+    }).join("")+"</tbody></table></div>";
+  $("assignList").querySelectorAll("[data-assign]").forEach(function(inp){
+    inp.addEventListener("change", function(){
+      var scroll = $("assignScroll") ? $("assignScroll").scrollTop : 0;
+      var r = schedRows().filter(function(x){ return x.id===inp.dataset.assign; })[0];
+      if(!r) return;
+      r.professor = inp.value.trim();
+      setSchedRows(mergeSchedRows(schedRows()));
+      save(); renderSchedule();
+      var box = $("assignScroll");
+      if(box) box.scrollTop = scroll;
+    });
+  });
+}
+["assignTurmaFilter","assignCompFilter","assignOnlyEmpty"].forEach(function(id){
+  $(id).addEventListener("change", renderAssignList);
+});
+$("assignSearch").addEventListener("input", renderAssignList);
+$("quickApply").addEventListener("click", function(){
+  var comp = $("quickComp").value, prof = $("quickProf").value.trim();
+  if(!comp || !prof){
+    $("quickMsg").innerHTML = '<div class="alert err">Escolha o componente e digite o nome do professor.</div>';
+    return;
+  }
+  var n = 0;
+  schedRows().forEach(function(r){
+    if(r.componente===comp){ r.professor = prof; n++; }
+  });
+  setSchedRows(mergeSchedRows(schedRows()));
+  save(); renderSchedule();
+  $("quickMsg").innerHTML = '<div class="alert ok">'+esc(prof)+" atribuído(a) a "+esc(comp)+
+    " em "+n+" turma(s). Ajuste turma a turma na lista se algum professor for diferente.</div>";
+});
+
+function renderSchedule(){
+  renderSetSelectors();
+  var profs = {}, turmas = {}, comps = {};
+  schedRows().forEach(function(r){
+    profs[r.professor]=1; turmas[r.turma]=1; if(r.componente) comps[r.componente]=1;
+  });
+  $("dlProfs").innerHTML = Object.keys(profs).sort().map(function(p){
+    return '<option value="'+esc(p)+'">'; }).join("");
+  $("dlTurmas").innerHTML = Object.keys(turmas).sort().map(function(t){
+    return '<option value="'+esc(t)+'">'; }).join("");
+  $("dlComps").innerHTML = Object.keys(comps).sort().map(function(c){
+    return '<option value="'+esc(c)+'">'; }).join("");
+  var semProf = schedRows().filter(function(r){ return !r.professor; }).length;
+  $("schedSummary").textContent = schedRows().length
+    ? editSchedSet().name+": "+schedRows().length+" combinação(ões) turma+componente · "+
+      Object.keys(profs).filter(Boolean).length+" professor(es) atribuído(s)"+
+      (semProf ? " · "+semProf+" sem professor" : "")+" · "+
+      Object.keys(turmas).length+" turma(s)."
+    : editSchedSet().name+" está vazio. Carregue a grade horária ou cadastre manualmente.";
+  renderAssign();
+  var q = norm($("schedSearch").value);
+  var rows = schedRows().filter(function(r){
+    return !q || norm(r.professor+" "+r.turma+" "+r.componente).indexOf(q)>=0;
+  }).slice().sort(function(a,b){
+    return (a.professor+a.turma).localeCompare(b.professor+b.turma,"pt-BR");
+  });
+  if(!rows.length){
+    $("schedList").innerHTML = '<p class="hint">'+
+      (schedRows().length ? "Nenhuma linha encontrada para essa busca." : "O horário está vazio.")+"</p>";
+    return;
+  }
+  $("schedList").innerHTML = rows.map(function(r){
+    var chips = [1,2,3,4,5,6].map(function(d){
+      return '<span class="chip'+(r.dias[d]?"":" off")+'">'+DOW_SHORT[d]+
+        (r.dias[d] ? " · "+r.dias[d] : "")+"</span>";
+    }).join("");
+    var hor = horariosTxt(r);
+    return '<div class="sched-item"><div class="sched-main">'+
+      '<div class="who">'+esc(r.turma)+' <span style="color:var(--muted);font-weight:600">· '+
+      esc(r.componente||"Sem componente informado")+"</span></div>"+
+      '<div class="meta">'+esc(r.professor||"Professor a atribuir")+
+      (r.exemplo ? " · exemplo fictício" : "")+
+      (hor ? '<div class="horarios-txt">'+esc(hor)+"</div>" : "")+"</div></div>"+
+      '<div class="daychips">'+chips+"</div>"+
+      '<div style="display:flex;gap:6px">'+
+      '<button class="btn small" data-edit="'+r.id+'" type="button">Editar</button>'+
+      '<button class="btn small danger" data-del="'+r.id+'" type="button">Excluir</button></div></div>';
+  }).join("");
+  $("schedList").querySelectorAll("[data-edit]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var r = schedRows().filter(function(x){ return x.id===b.dataset.edit; })[0];
+      if(!r) return;
+      editingId = r.id;
+      $("sfProf").value = r.professor; $("sfTurma").value = r.turma; $("sfComp").value = r.componente;
+      [1,2,3,4,5,6].forEach(function(d){ $("sfDia"+d).value = r.dias[d]||0; });
+      $("schedFormTitle").textContent = "Editar linha do horário";
+      $("sfSave").textContent = "Salvar alterações";
+      $("sfCancel").classList.remove("hidden");
+      $("sfProf").scrollIntoView({behavior:"smooth", block:"center"});
+    });
+  });
+  $("schedList").querySelectorAll("[data-del]").forEach(function(b){
+    b.addEventListener("click", function(){
+      setSchedRows(schedRows().filter(function(x){ return x.id!==b.dataset.del; }));
+      save(); renderSchedule();
+    });
+  });
+}
+
+/* ================= calculadora ================= */
+var lastResult = null;
+function uniqueSorted(arr){
+  var seen = {}, out = [];
+  arr.forEach(function(v){ if(v && !seen[v]){ seen[v]=1; out.push(v); } });
+  return out.sort(function(a,b){ return a.localeCompare(b,"pt-BR"); });
+}
+function fillSelect(sel, values, keep){
+  var cur = keep!=null ? keep : sel.value;
+  sel.innerHTML = values.map(function(v){
+    return '<option value="'+esc(v)+'">'+esc(v)+"</option>"; }).join("");
+  if(values.indexOf(cur)>=0) sel.value = cur;
+}
+function fillSelectWithAll(sel, values, allLabel){
+  var cur = sel.value;
+  sel.innerHTML = '<option value="">'+allLabel+"</option>" + values.map(function(v){
+    return '<option value="'+esc(v)+'">'+esc(v)+"</option>"; }).join("");
+  sel.value = (cur==="" || values.indexOf(cur)>=0) ? cur : "";
+}
+function renderCalcOptions(){
+  renderSetSelectors();
+  var warn = $("calcWarn");
+  var mode = $("calcMode").value;
+  var calcRows = calcSchedSet().rows;
+  $("calcProfWrap").classList.toggle("hidden", mode!=="professor");
+  /* TODOS OS COMPONENTES: sem filtro de turma/componente — é o documento da direção */
+  $("calcTurmaWrap").classList.toggle("hidden", mode==="todos");
+  $("calcCompWrap").classList.toggle("hidden", mode==="todos");
+  var profs = uniqueSorted(calcRows.map(function(r){ return r.professor; }));
+  if(!calcRows.length){
+    warn.innerHTML = "O horário escolhido (<b>"+esc(calcSchedSet().name)+"</b>) ainda está vazio. " +
+      "Escolha outro horário na opção Horário de aulas, logo abaixo, ou peça à coordenação para carregar a grade nele, na aba " +
+      "<b>Horário de Aulas</b> (protegida por senha).";
+    warn.classList.remove("hidden");
+  }else if(mode==="professor" && !profs.length){
+    warn.innerHTML = "Nenhum professor foi atribuído ainda. A coordenação atribui os nomes na aba " +
+      "<b>Horário de Aulas</b>; enquanto isso, use a busca por <b>turma e componente</b>.";
+    warn.classList.remove("hidden");
+  }else warn.classList.add("hidden");
+
+  fillSelect($("calcProf"), profs);
+  var prof = $("calcProf").value;
+  if(mode==="professor"){
+    var turmasProf = uniqueSorted(calcRows
+      .filter(function(r){ return r.professor===prof; })
+      .map(function(r){ return r.turma; }));
+    fillSelectWithAll($("calcTurma"), turmasProf, "Todas as turmas");
+  }else{
+    fillSelect($("calcTurma"),
+      uniqueSorted(calcRows.map(function(r){ return r.turma; })));
+  }
+  var turma = $("calcTurma").value;
+  var comps = uniqueSorted(calcRows.filter(function(r){
+    if(mode==="professor" && r.professor!==prof) return false;
+    if(turma && r.turma!==turma) return false;
+    return true;
+  }).map(function(r){ return r.componente; }));
+  fillSelectWithAll($("calcComp"), comps, "TODOS OS COMPONENTES");
+  calculate();
+}
+["calcMode","calcProf","calcTurma","calcComp"].forEach(function(id){
+  $(id).addEventListener("change", renderCalcOptions);
+});
+$("calcCal").addEventListener("change", function(){
+  state.calcCalId = this.value; save(); calculate();
+});
+$("calcSched").addEventListener("change", function(){
+  state.calcSchedId = this.value; save(); renderCalcOptions();
+});
+$("pdfFormat").addEventListener("change", function(){
+  document.body.classList.toggle("print-compact", this.value==="compacto");
+});
+["calcIni","calcFim"].forEach(function(id){
+  $(id).addEventListener("change", calculate);
+});
+$("calcBtn").addEventListener("click", calculate);
+
+/* Calcula as datas de um conjunto de linhas do horário no intervalo,
+   respeitando os códigos 0–7: 1–5 letivos (aulas do horário daquele dia
+   da semana), 0, 6 e 7 sem aulas. labelFn(linha) nomeia cada aula. */
+function computeItems(rows, ini, fim, labelFn, calSet){
+  var perWeekday = {}; /* código 1–6 -> {aulas, comps:{}, details:[]} */
+  rows.forEach(function(r){
+    [1,2,3,4,5,6].forEach(function(d){
+      if(r.dias[d]>0){
+        if(!perWeekday[d]) perWeekday[d] = {aulas:0, comps:{}, details:[]};
+        perWeekday[d].aulas += r.dias[d];
+        if(r.componente) perWeekday[d].comps[r.componente] = true;
+        var label = labelFn(r);
+        var hors = (r.horarios && r.horarios[d]) || [];
+        if(hors.length){
+          hors.forEach(function(h){
+            perWeekday[d].details.push({horario:h, label:label});
+          });
+          if(hors.length < r.dias[d])
+            perWeekday[d].details.push({horario:"",
+              label:(label ? label+" · " : "")+(r.dias[d]-hors.length)+" aula(s) sem horário registrado"});
+        }else{
+          perWeekday[d].details.push({horario:"",
+            label:(label || "Aula")+(r.dias[d]>1 ? " ("+r.dias[d]+" aulas)" : "")});
+        }
+      }
+    });
+  });
+  Object.keys(perWeekday).forEach(function(d){
+    perWeekday[d].details.sort(function(a,b){
+      function mins(s){ var m=String(s).match(/(\d{1,2})[:h](\d{2})/);
+        return m ? (+m[1])*60+(+m[2]) : 9999; }
+      return mins(a.horario)-mins(b.horario);
+    });
+  });
+  var items = [], letivos = 0, anosSemEdicao = {};
+  var cursor = new Date(ini.getFullYear(), ini.getMonth(), ini.getDate());
+  var guard = 0;
+  while(cursor <= fim && guard++ < 366*6){
+    var code = codeOf(cursor, calSet);
+    if(isLetivoCode(code)) letivos++;
+    if(!yearEdited(cursor.getFullYear(), calSet)) anosSemEdicao[cursor.getFullYear()] = true;
+    var slot = isLetivoCode(code) ? perWeekday[code] : null;
+    if(slot){
+      items.push({ date:new Date(cursor), code:code, aulas:slot.aulas,
+        comps:Object.keys(slot.comps).join(", "),
+        details:slot.details.map(function(dt){
+          return (dt.horario ? dt.horario+" · " : "")+dt.label; }) });
+    }
+    cursor.setDate(cursor.getDate()+1);
+  }
+  return { items:items, letivos:letivos, perWeekday:perWeekday,
+           anosSemEdicao:Object.keys(anosSemEdicao),
+           totalAulas:items.reduce(function(s,i){ return s+i.aulas; }, 0) };
+}
+/* Seções do documento TODOS OS COMPONENTES: uma por professor atribuído
+   (com todas as suas turmas e componentes); linhas ainda sem professor
+   viram uma seção por turma + componente. */
+function buildAllSections(ini, fim, rows, calSet){
+  var byProf = {}, semProf = {};
+  rows.forEach(function(r){
+    if(r.professor){
+      if(!byProf[r.professor]) byProf[r.professor] = [];
+      byProf[r.professor].push(r);
+    }else{
+      var k = r.turma+"\u0001"+r.componente;
+      if(!semProf[k]) semProf[k] = [];
+      semProf[k].push(r);
+    }
+  });
+  var sections = [];
+  Object.keys(byProf).sort(function(a,b){ return a.localeCompare(b,"pt-BR"); })
+    .forEach(function(prof){
+      var rows = byProf[prof];
+      var combos = uniqueSorted(rows.map(function(r){
+        return [r.turma, r.componente].filter(Boolean).join(" · "); }));
+      var calc = computeItems(rows, ini, fim, function(r){
+        return [r.turma, r.componente].filter(Boolean).join(" · "); }, calSet);
+      sections.push({ title:prof, subtitle:combos.join("  |  "),
+        items:calc.items, totalAulas:calc.totalAulas, letivos:calc.letivos,
+        perWeekday:calc.perWeekday });
+    });
+  Object.keys(semProf).sort(function(a,b){ return a.localeCompare(b,"pt-BR"); })
+    .forEach(function(k){
+      var rows = semProf[k];
+      var turma = rows[0].turma, comp = rows[0].componente;
+      var calc = computeItems(rows, ini, fim, function(r){
+        return r.componente || ""; }, calSet);
+      sections.push({ title:[turma, comp].filter(Boolean).join(" · ") || "Sem turma",
+        subtitle:"Professor ainda não atribuído pela coordenação",
+        items:calc.items, totalAulas:calc.totalAulas, letivos:calc.letivos,
+        perWeekday:calc.perWeekday });
+    });
+  return sections;
+}
+function monthTablesHtml(items, compFallback){
+  var byMonth = {}, order = [];
+  items.forEach(function(it){
+    var k = it.date.getFullYear()+"-"+pad(it.date.getMonth()+1);
+    if(!byMonth[k]){ byMonth[k] = []; order.push(k); }
+    byMonth[k].push(it);
+  });
+  var html = "";
+  order.forEach(function(k){
+    var list = byMonth[k];
+    var aulasMes = list.reduce(function(s,i){ return s+i.aulas; }, 0);
+    var first = list[0].date;
+    html += '<div class="month-result"><h3>'+MESES[first.getMonth()]+" de "+first.getFullYear()+"</h3>"+
+      '<div class="sub">'+list.length+(list.length===1?" dia de aula":" dias de aula")+
+      " · "+aulasMes+(aulasMes===1?" aula":" aulas")+"</div>"+
+      '<div class="table-scroll"><table><thead><tr><th>Data</th><th>Dia da semana</th>'+
+      "<th>Nº de aulas</th><th>Horários e componente</th></tr></thead><tbody>"+
+      list.map(function(it){
+        return "<tr><td>"+fmtBR(it.date)+"</td><td>"+DOW_FULL[it.date.getDay()]+
+          '<div class="horarios-txt">código '+it.code+
+          (it.code!==weekdayCode(it.date)
+            ? " — horário de "+CODE_LABEL[it.code] : "")+"</div></td><td>"+
+          it.aulas+"</td><td>"+(it.details && it.details.length
+            ? it.details.map(esc).join("<br>") : esc(it.comps||compFallback||"—"))+"</td></tr>";
+      }).join("")+"</tbody></table></div></div>";
+  });
+  return html;
+}
+function sectionCardHtml(sec, ini, fim, isFirst){
+  var html = '<div class="card section-card'+(isFirst?" first-section":"")+'">'+
+    "<h2>"+esc(sec.title)+"</h2>";
+  if(sec.subtitle)
+    html += '<p class="section-sub">'+esc(sec.subtitle)+"</p>";
+  html += '<p class="section-sub">Calendário: <b>'+esc(calcCalSet().name)+
+    "</b> · Horário: <b>"+esc(calcSchedSet().name)+"</b></p>"+
+    '<p class="section-sub">Intervalo de <b>'+fmtBR(ini)+"</b> a <b>"+fmtBR(fim)+"</b></p>"+
+    '<p class="section-totals">'+sec.items.length+
+    (sec.items.length===1?" dia de aula":" dias de aula")+" · "+sec.totalAulas+
+    (sec.totalAulas===1?" aula":" aulas")+" no total</p>";
+  if(!sec.items.length)
+    html += '<p class="hint" style="margin-top:12px">Nenhuma data de aula nesse intervalo: '+
+      "ou os dias de aula caíram em códigos não letivos (0, 6 ou 7), ou o intervalo não cobre os códigos do horário.</p>";
+  html += monthTablesHtml(sec.items, "");
+  return html + "</div>";
+}
+
+function calculate(){
+  var box = $("calcResult");
+  var mode = $("calcMode").value;
+  var prof = mode==="professor" ? $("calcProf").value : "";
+  var turma = mode==="todos" ? "" : $("calcTurma").value;
+  var comp = mode==="todos" ? "" : $("calcComp").value;
+  var iniS = $("calcIni").value, fimS = $("calcFim").value;
+  var calSet = calcCalSet(), schedSet = calcSchedSet();
+  document.body.classList.toggle("print-compact", $("pdfFormat").value==="compacto");
+  if(!schedSet.rows.length || (mode==="professor" && !prof) ||
+     (mode==="turma" && !turma)){
+    box.innerHTML = ""; lastResult = null; return;
+  }
+  if(!iniS || !fimS){
+    box.innerHTML = '<div class="alert">Informe a data inicial e a data final do intervalo.</div>';
+    lastResult = null; return;
+  }
+  var ini = parseISO(iniS), fim = parseISO(fimS);
+  if(fim < ini){
+    box.innerHTML = '<div class="alert err">A data final é anterior à data inicial. Ajuste o intervalo.</div>';
+    lastResult = null; return;
+  }
+
+  /* ---- TODOS OS COMPONENTES: uma seção por professor / turma+componente ---- */
+  if(mode==="todos"){
+    var sections = buildAllSections(ini, fim, schedSet.rows, calSet);
+    var totDias = sections.reduce(function(s,x){ return s+x.items.length; }, 0);
+    var totAulas = sections.reduce(function(s,x){ return s+x.totalAulas; }, 0);
+    var letivosT = sections.length ? sections[0].letivos : 0;
+    var anosT = {};
+    var cur = new Date(ini.getFullYear(), ini.getMonth(), ini.getDate());
+    while(cur <= fim){
+      if(!yearEdited(cur.getFullYear(), calSet)) anosT[cur.getFullYear()] = true;
+      cur.setDate(cur.getDate()+1);
+    }
+    lastResult = { mode:mode, prof:"", turma:"", comp:"", ini:ini, fim:fim,
+                   calName:calSet.name, schedName:schedSet.name,
+                   items:[], totalAulas:totAulas, totalDias:totDias,
+                   letivos:letivosT, assignedProfs:[], sections:sections };
+    $("printSchool").textContent = (state.school||"").trim() || "Datas de aulas";
+    $("printSub").textContent = "TODOS OS COMPONENTES · "+fmtBR(ini)+" a "+fmtBR(fim)+
+      " · Calendário: "+calSet.name+" · Horário: "+schedSet.name+
+      " · "+sections.length+(sections.length===1?" seção":" seções")+
+      ($("pdfFormat").value==="compacto" ? " (formato compacto)" : " (uma página por professor)");
+    var htmlT = '<div class="stats">'+
+      '<div class="stat"><div class="n">'+sections.length+'</div><div class="t">seções — uma por professor (ou turma + componente)</div></div>'+
+      '<div class="stat"><div class="n">'+totAulas+'</div><div class="t">aulas no total de todas as seções</div></div>'+
+      '<div class="stat"><div class="n">'+letivosT+'</div><div class="t">dias letivos (códigos 1–5) no intervalo</div></div>'+
+      "</div>";
+    var anosListT = Object.keys(anosT);
+    if(anosListT.length){
+      htmlT += '<div class="alert">Para o(s) ano(s) '+anosListT.join(", ")+
+        ", o calendário <b>"+esc(calSet.name)+"</b> ainda está só com a pré-marcação oficial "+
+        "(segunda a sexta com seu número, sábado 6, domingo 7 e feriados nacionais com 0). "+
+        "Recessos e férias devem receber código 0, e um sábado de reposição deve receber o código "+
+        "do dia cujo horário será seguido (ex.: 1 para horário de segunda) — ajustes na aba Calendário Escolar.</div>";
+    }
+    htmlT += '<p class="hint no-print">Documento da direção: <b>'+sections.length+
+      (sections.length===1?" seção":" seções")+"</b> no intervalo de <b>"+fmtBR(ini)+
+      "</b> a <b>"+fmtBR(fim)+"</b>, com o calendário <b>"+esc(calSet.name)+
+      "</b> e o horário <b>"+esc(schedSet.name)+"</b>. Toque em <b>Imprimir / PDF</b> para baixar "+
+      "o documento único — no formato compacto, vários professores por página, pronto para recortar e entregar.</p>";
+    htmlT += sections.map(function(sec, i){
+      return sectionCardHtml(sec, ini, fim, i===0);
+    }).join("");
+    box.innerHTML = htmlT;
+    return;
+  }
+
+  /* ---- um professor / uma turma+componente ---- */
+  var rows = schedSet.rows.filter(function(r){
+    if(mode==="professor" && r.professor!==prof) return false;
+    if(turma && r.turma!==turma) return false;
+    if(comp && r.componente!==comp) return false;
+    return true;
+  });
+  var assignedProfs = uniqueSorted(rows.map(function(r){ return r.professor; }));
+  var calc = computeItems(rows, ini, fim, function(r){
+    return [r.componente, turma ? "" : r.turma,
+            mode==="professor" ? "" : r.professor].filter(Boolean).join(" · ");
+  }, calSet);
+  var items = calc.items, perWeekday = calc.perWeekday;
+  var titleParts = [prof, turma || "Todas as turmas", comp || "TODOS OS COMPONENTES"]
+    .filter(Boolean);
+  lastResult = { mode:mode, prof:prof, turma:turma, comp:comp, ini:ini, fim:fim,
+                 calName:calSet.name, schedName:schedSet.name,
+                 items:items, totalAulas:calc.totalAulas, totalDias:items.length,
+                 letivos:calc.letivos, assignedProfs:assignedProfs,
+                 sections:[{ title:titleParts.join(" · "),
+                   subtitle:(mode!=="professor" && assignedProfs.length
+                     ? "Professor(es): "+assignedProfs.join(", ")
+                     : mode!=="professor" ? "Professor ainda não atribuído pela coordenação" : ""),
+                   items:items, totalAulas:calc.totalAulas, letivos:calc.letivos,
+                   perWeekday:calc.perWeekday }] };
+  /* cabeçalho da versão impressa pelo navegador (layout limpo em @media print) */
+  $("printSchool").textContent = (state.school||"").trim() || "Datas de aulas";
+  $("printSub").textContent = resultTitle() + " · Calendário: "+calSet.name+
+    " · Horário: "+schedSet.name+" · " + items.length +
+    " dias de aula · " + calc.totalAulas + " aulas";
+
+  var diasSemanaTxt = [1,2,3,4,5].filter(function(d){ return perWeekday[d]; })
+    .map(function(d){ return DOW_FULL[d]+" — código "+d+" ("+perWeekday[d].aulas+
+      (perWeekday[d].aulas===1?" aula":" aulas")+")"; }).join(", ");
+  if(perWeekday[6])
+    diasSemanaTxt += (diasSemanaTxt ? ". " : "")+
+      "A grade também tem aulas de sábado ("+perWeekday[6].aulas+
+      "), mas sábado tem código 6 (não letivo): para haver aula num sábado, a coordenação "+
+      "marca a data com o código do dia cujo horário será seguido";
+
+  var html = '<div class="stats">'+
+    '<div class="stat"><div class="n">'+items.length+'</div><div class="t">dias de aula no intervalo</div></div>'+
+    '<div class="stat"><div class="n">'+calc.totalAulas+'</div><div class="t">aulas no total</div></div>'+
+    '<div class="stat"><div class="n">'+calc.letivos+'</div><div class="t">dias letivos (códigos 1–5) no intervalo</div></div>'+
+    "</div>";
+  html += '<div class="card section-card first-section"><h2>'+esc(titleParts.join(" · "))+"</h2>"+
+    '<p class="hint" style="margin-bottom:0">Calendário: <b>'+esc(calSet.name)+
+    "</b> · Horário: <b>"+esc(schedSet.name)+"</b>. Intervalo de <b>"+fmtBR(ini)+"</b> a <b>"+fmtBR(fim)+
+    "</b>. Aulas no horário: "+esc(diasSemanaTxt || "nenhuma")+
+    (mode!=="professor" && assignedProfs.length
+      ? ". Professor(es) atribuído(s): "+esc(assignedProfs.join(", "))
+      : mode!=="professor" ? ". Professor ainda não atribuído pela coordenação" : "")+
+    ". Só entram as datas com código letivo (1 a 5) no calendário escolar; em cada data, "+
+    "as aulas seguem o horário do dia da semana indicado pelo código.</p>";
+  if(calc.anosSemEdicao.length){
+    html += '<div class="alert" style="margin-top:12px">Para o(s) ano(s) '+calc.anosSemEdicao.join(", ")+
+      ", o calendário <b>"+esc(calSet.name)+"</b> ainda está só com a pré-marcação oficial "+
+      "(segunda a sexta com seu número, sábado 6, domingo 7 e feriados nacionais com 0). "+
+      "Recessos e férias devem receber código 0, "+
+      "e um sábado de reposição deve receber o código do dia cujo horário será seguido "+
+      "(ex.: 1 para horário de segunda) — ajustes na aba Calendário Escolar.</div>";
+  }
+  if(!items.length){
+    html += '<p class="hint" style="margin-top:12px">Nenhuma data de aula nesse intervalo: '+
+      "ou os dias de aula caíram em códigos não letivos (0, 6 ou 7), ou o intervalo não cobre os códigos do horário.</p>";
+  }
+  html += monthTablesHtml(items, comp);
+  html += "</div>";
+  box.innerHTML = html;
+}
+
+/* ---- exportações da calculadora ---- */
+function resultTitle(){
+  if(!lastResult) return "";
+  if(lastResult.mode==="todos")
+    return "TODOS OS COMPONENTES · "+fmtBR(lastResult.ini)+" a "+fmtBR(lastResult.fim);
+  return [lastResult.prof, lastResult.turma || "Todas as turmas",
+          lastResult.comp || "TODOS OS COMPONENTES"]
+    .filter(Boolean).join(" · ")+
+    " · "+fmtBR(lastResult.ini)+" a "+fmtBR(lastResult.fim);
+}
+function slugName(s){
+  return norm(s).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"") || "aulas";
+}
+function resultFileBase(){
+  if(lastResult && lastResult.mode==="todos")
+    return "datas-de-aulas-todos-os-componentes-"+
+      fmtBR(lastResult.ini).replace(/\//g,"-")+"-a-"+fmtBR(lastResult.fim).replace(/\//g,"-");
+  return "datas-de-aulas-"+slugName([lastResult.prof, lastResult.turma, lastResult.comp]
+    .filter(Boolean).join(" ") || "aulas");
+}
+$("expCsv").addEventListener("click", function(){
+  if(!lastResult) calculate();
+  if(!lastResult) return;
+  var lines = [];
+  if(state.school) lines.push(state.school);
+  lines.push("Datas de aulas — "+resultTitle());
+  lines.push("Calendário: "+lastResult.calName+" · Horário: "+lastResult.schedName);
+  lines.push("");
+  lines.push("Seção (professor ou turma + componente);Data;Dia da semana;Código (0-7);Horário seguido;Nº de aulas;Horários e componente");
+  (lastResult.sections||[]).forEach(function(sec){
+    lines.push(sec.title+" — total: "+sec.items.length+" dias de aula, "+sec.totalAulas+" aulas");
+    sec.items.forEach(function(it){
+      lines.push(sec.title+";"+fmtBR(it.date)+";"+DOW_FULL[it.date.getDay()]+";"+it.code+";"+
+        CODE_LABEL[it.code]+";"+it.aulas+";"+
+        ((it.details && it.details.length) ? it.details.join(" | ")
+          : (it.comps||"")));
+    });
+  });
+  download(resultFileBase()+".csv",
+    "\ufeff"+lines.join("\r\n"), "text/csv;charset=utf-8");
+});
+/* PDF pronto para imprimir, em dois formatos:
+   - compacto (recomendado): margens estreitas, fonte menor, vários
+     professores por página fluindo sem quebra forçada, datas agrupadas por
+     mês em linhas corridas e o horário semanal resumido uma única vez por
+     seção — bem menos páginas, com linha de recorte entre os professores;
+   - uma página por professor: o formato detalhado, data por data. */
+function pdfWriter(doc, margin, top, bottom){
+  var maxW = 210 - margin*2, y = top;
+  return {
+    getY:function(){ return y; },
+    setY:function(v){ y = v; },
+    addY:function(v){ y += v; },
+    ensure:function(h){ if(y + h > bottom){ doc.addPage(); y = top; return true; } return false; },
+    text:function(txt, size, bold, gap, indent){
+      doc.setFont("helvetica", bold ? "bold" : "normal");
+      doc.setFontSize(size);
+      var lh = size*0.42 + 0.5;
+      doc.splitTextToSize(String(txt), maxW - (indent||0)).forEach(function(ln){
+        if(y + lh > bottom){ doc.addPage(); y = top; }
+        doc.text(ln, margin + (indent||0), y);
+        y += lh;
+      });
+      y += (gap==null ? 1 : gap);
+    }
+  };
+}
+function pdfHeaderLines(w, title){
+  if(state.school) w.text(state.school, 13, true, 1);
+  w.text(title, 11.5, true, 1);
+  w.text("Calendário: "+lastResult.calName+"  ·  Horário: "+lastResult.schedName+
+    "  ·  Intervalo: "+fmtBR(lastResult.ini)+" a "+fmtBR(lastResult.fim)+
+    "  ·  "+lastResult.letivos+" dias letivos no intervalo", 9, false, 2);
+}
+function generatePdfCompact(doc){
+  var margin = 10, w = pdfWriter(doc, margin, 12, 284);
+  pdfHeaderLines(w, lastResult.mode==="todos"
+    ? "Datas de aulas — TODOS OS COMPONENTES"
+    : "Datas de aulas");
+  w.text("Datas agrupadas por mês no formato dia-semana(nº de aulas). "+
+    "* = data com código diferente do dia da semana (ex.: sábado de reposição).", 8, false, 3);
+  (lastResult.sections||[]).forEach(function(sec, idx){
+    /* título + início do conteúdo juntos: sem título órfão no fim da página */
+    w.ensure(24);
+    if(idx > 0){
+      doc.setDrawColor(150,150,150);
+      if(doc.setLineDashPattern) doc.setLineDashPattern([1.6,1.6], 0);
+      doc.line(margin, w.getY()-1.5, 210-margin, w.getY()-1.5);
+      if(doc.setLineDashPattern) doc.setLineDashPattern([], 0);
+      w.addY(2.5);
+    }
+    /* faixa do título da seção */
+    doc.setFont("helvetica","bold"); doc.setFontSize(10.5);
+    var titleLines = doc.splitTextToSize(sec.title, 210-margin*2-4);
+    var bandH = titleLines.length*4.4 + 2.4;
+    w.ensure(bandH + 12);
+    doc.setFillColor(226,242,234);
+    doc.rect(margin, w.getY()-3.6, 210-margin*2, bandH, "F");
+    titleLines.forEach(function(ln){
+      doc.text(ln, margin+2, w.getY()); w.addY(4.4);
+    });
+    w.addY(1.2);
+    var sub = (sec.subtitle ? sec.subtitle+"  ·  " : "") +
+      sec.items.length+(sec.items.length===1?" dia de aula":" dias de aula")+
+      "  ·  "+sec.totalAulas+(sec.totalAulas===1?" aula":" aulas")+" no total";
+    w.text(sub, 8.5, false, 1, 2);
+    /* horário semanal uma única vez (não se repete em cada data) */
+    var pattern = [1,2,3,4,5,6].filter(function(d){
+      return sec.perWeekday && sec.perWeekday[d];
+    }).map(function(d){
+      /* agrupa horários do mesmo turma+componente: "07:00, 07:50 9º EF · Matemática" */
+      var groups = {}, orderG = [];
+      sec.perWeekday[d].details.forEach(function(dt){
+        if(!groups[dt.label]){ groups[dt.label] = []; orderG.push(dt.label); }
+        if(dt.horario) groups[dt.label].push(dt.horario);
+      });
+      var det = orderG.map(function(label){
+        return (groups[label].length ? groups[label].join(", ")+" " : "")+label;
+      }).join("; ");
+      return DOW_SHORT[d]+": "+det;
+    });
+    if(pattern.length)
+      w.text("Horário semanal — "+pattern.join("  |  "), 8.5, false, 1.5, 2);
+    if(!sec.items.length){
+      w.text("Nenhuma data de aula nesse intervalo.", 9, false, 2, 2);
+      return;
+    }
+    /* datas agrupadas por mês, em linhas corridas */
+    var byMonth = {}, order = [], exceptions = [];
+    sec.items.forEach(function(it){
+      var k = it.date.getFullYear()+"-"+pad(it.date.getMonth()+1);
+      if(!byMonth[k]){ byMonth[k] = []; order.push(k); }
+      byMonth[k].push(it);
+      if(it.code !== weekdayCode(it.date))
+        exceptions.push("* "+fmtBR(it.date)+" "+DOW_SHORT[it.date.getDay()]+
+          " código "+it.code+" (horário de "+CODE_LABEL[it.code]+")");
+    });
+    order.forEach(function(k){
+      var list = byMonth[k], first = list[0].date;
+      var aulasMes = list.reduce(function(sm,i){ return sm+i.aulas; }, 0);
+      var dates = list.map(function(it){
+        return pad(it.date.getDate())+"-"+DOW_SHORT[it.date.getDay()]+
+          "("+it.aulas+")"+(it.code!==weekdayCode(it.date) ? "*" : "");
+      }).join(", ");
+      w.text((MESES[first.getMonth()]+"/"+first.getFullYear()).toUpperCase()+
+        " ("+list.length+(list.length===1?" dia":" dias")+" · "+aulasMes+
+        (aulasMes===1?" aula":" aulas")+"): "+dates, 8.5, false, 0.8, 2);
+    });
+    if(exceptions.length) w.text(exceptions.join("  ·  "), 8.5, false, 1, 2);
+    w.addY(1.5);
+  });
+}
+function generatePdfPaged(doc){
+  var margin = 15, w = pdfWriter(doc, margin, 18, 280);
+  (lastResult.sections||[]).forEach(function(sec, idx){
+    if(idx > 0){ doc.addPage(); w.setY(18); }
+    if(state.school) w.text(state.school, 15, true, 2);
+    w.text("Datas de aulas", 12, true, 1);
+    w.text(sec.title, 14, true, 1);
+    if(sec.subtitle) w.text(sec.subtitle, 11, false, 1);
+    w.text("Calendário: "+lastResult.calName+"  ·  Horário: "+lastResult.schedName, 11, false, 1);
+    w.text("Intervalo: "+fmtBR(lastResult.ini)+" a "+fmtBR(lastResult.fim)+
+      " · Total: "+sec.items.length+(sec.items.length===1?" dia de aula":" dias de aula")+
+      " · "+sec.totalAulas+(sec.totalAulas===1?" aula":" aulas")+
+      " · "+lastResult.letivos+" dias letivos no intervalo", 11, false, 4);
+    var curMonth = "";
+    sec.items.forEach(function(it){
+      var mk = MESES[it.date.getMonth()] + " de " + it.date.getFullYear();
+      if(mk !== curMonth){
+        curMonth = mk; w.addY(2); w.ensure(10);
+        w.text(mk.charAt(0).toUpperCase()+mk.slice(1), 12, true, 2);
+      }
+      w.text(fmtBR(it.date) + "  ·  " + DOW_FULL[it.date.getDay()] +
+           "  ·  código " + it.code +
+           (it.code!==weekdayCode(it.date) ? " (horário de "+CODE_LABEL[it.code]+")" : "") +
+           "  ·  " + it.aulas + (it.aulas===1?" aula":" aulas"), 11, false, 0.5);
+      (it.details||[]).forEach(function(dt){ w.text(dt, 10, false, 0.5, 8); });
+    });
+    if(!sec.items.length)
+      w.text("Nenhuma data de aula nesse intervalo.", 11, false, 2);
+  });
+}
+function generatePdf(){
+  if(!lastResult) calculate();
+  if(!lastResult) return;
+  if(!window.jspdf || !window.jspdf.jsPDF){
+    $("calcResult").insertAdjacentHTML("afterbegin",
+      '<div class="alert err">A biblioteca de PDF não carregou (sem internet?). '+
+      'Use a impressão do navegador (Ctrl+P) ou tente de novo conectado.</div>');
+    return;
+  }
+  var compacto = $("pdfFormat").value === "compacto";
+  var doc = new window.jspdf.jsPDF({unit:"mm", format:"a4"});
+  if(compacto) generatePdfCompact(doc); else generatePdfPaged(doc);
+  /* rodapé com número da página em todas as páginas */
+  var pages = doc.getNumberOfPages();
+  for(var pg=1; pg<=pages; pg++){
+    doc.setPage(pg);
+    doc.setFont("helvetica", "normal");
+    var foot = ((state.school||"").trim() ? state.school.trim()+" · " : "") +
+      "Calendário: "+lastResult.calName+" · Horário: "+lastResult.schedName+
+      " · "+fmtBR(lastResult.ini)+" a "+fmtBR(lastResult.fim)+
+      " · página "+pg+" de "+pages;
+    var size = 8.5;
+    doc.setFontSize(size);
+    while(size > 6.5 && doc.getTextWidth(foot) > 190){
+      size -= 0.5; doc.setFontSize(size);
+    }
+    doc.text(foot, compacto ? 10 : 15, 290);
+  }
+  doc.save(resultFileBase()+(compacto ? "-compacto" : "")+".pdf");
+}
+$("expPdf").addEventListener("click", generatePdf);
+$("expPdfTodos").addEventListener("click", function(){
+  /* atalho da direção: troca para TODOS OS COMPONENTES e já gera o PDF */
+  $("calcMode").value = "todos";
+  renderCalcOptions();
+  if(lastResult && lastResult.mode==="todos") generatePdf();
+  else $("calcResult").scrollIntoView({behavior:"smooth", block:"start"});
+});
+
+/* ================= backup / exportar aplicação ================= */
+$("backupBtn").addEventListener("click", function(){
+  download("backup-calculadora-datas-aulas.json",
+    JSON.stringify(state, null, 2), "application/json");
+});
+$("restoreFile").addEventListener("change", function(){
+  var file = this.files[0]; this.value = "";
+  if(!file) return;
+  file.text().then(function(txt){
+    try{
+      var data = JSON.parse(txt);
+      if(!data || typeof data!=="object" ||
+         !(Array.isArray(data.schedSets) || Array.isArray(data.schedule)))
+        throw new Error("formato");
+      state = Object.assign(emptyState(), data);
+      normalizeState();
+      save(); renderSchool(); renderCalendar(); renderSchedule(); renderCalcOptions();
+      $("configMsg").innerHTML = '<div class="alert ok">Backup restaurado com sucesso.</div>';
+    }catch(e){
+      $("configMsg").innerHTML = '<div class="alert err">Esse arquivo não é um backup válido desta aplicação.</div>';
+    }
+  });
+});
+$("exportAppBtn").addEventListener("click", function(){
+  var html = "<!doctype html>\n" + document.documentElement.outerHTML;
+  html = html.replace(/<script id="embedded-state">[\s\S]*?<\/script>/, "");
+  var embed = '<script id="embedded-state">window.__EMBEDDED_STATE__=' +
+    JSON.stringify(state).replace(/</g, "\\u003c") + ";<\/script>";
+  html = html.replace('<script id="app-script">', embed + '\n<script id="app-script">');
+  download("calculadora-de-datas-de-aulas-configurada.html", html, "text/html;charset=utf-8");
+  $("configMsg").innerHTML = '<div class="alert ok">Aplicação configurada exportada com todos os calendários, '+
+    'todos os horários e o nome da escola embutidos. Renomeie para <b>index.html</b> e publique no Cloudflare '+
+    'para gerar o link dos professores.</div>';
+});
+
+/* ================= início ================= */
+(function init(){
+  var now = new Date();
+  $("calcIni").value = iso(now.getFullYear(), 2, 1);
+  $("calcFim").value = iso(now.getFullYear(), 12, 15);
+  renderSchool();
+  renderCalcOptions();
+  syncTabButtons("calc");
+})();
+})();
+</script>
+</body>
+</html>

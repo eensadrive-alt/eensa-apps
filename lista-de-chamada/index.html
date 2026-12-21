@@ -1,0 +1,1846 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Lista de Chamada Virtual</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+:root{
+  --bg:#eef3ef; --card:#ffffff; --ink:#17231b; --muted:#5c6b60; --line:#d7e0d8;
+  --green:#166534; --green-d:#14532d; --green-soft:#dcf2e3; --red:#b91c1c; --red-soft:#fde3e3;
+  --amber:#92400e; --amber-soft:#fef3c7; --blue:#1d4ed8; --blue-soft:#dbeafe;
+  --input:#ffffff; --shadow:0 1px 3px rgba(20,60,35,.10);
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#101612; --card:#1a221c; --ink:#e8f0ea; --muted:#a7b8ab; --line:#2e3b31;
+    --green:#4ade80; --green-d:#052e16; --green-soft:#173d26; --red:#f87171; --red-soft:#451d1d;
+    --amber:#fbbf24; --amber-soft:#3d2f0d; --blue:#93c5fd; --blue-soft:#1e2c4a; --input:#131a15; --shadow:none; }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:1020px;margin:0 auto;padding:0 14px 48px}
+header.top{background:var(--green-d);color:#fff;margin:0 -14px;padding:20px 18px 16px}
+@media(prefers-color-scheme:dark){header.top{background:#0b3d20}}
+header.top .escola{font-size:13px;letter-spacing:.06em;text-transform:uppercase;opacity:.85;font-weight:600}
+header.top h1{margin:2px 0 4px;font-size:26px;line-height:1.15}
+header.top p{margin:0;opacity:.9;font-size:14.5px}
+nav.tabs{display:flex;gap:8px;margin:14px 0;position:sticky;top:0;z-index:20;background:var(--bg);padding:8px 0}
+nav.tabs button{flex:1;min-height:48px;border:1.5px solid var(--line);background:var(--card);border-radius:12px;font-weight:700;font-size:15.5px}
+nav.tabs button.on{background:var(--green);border-color:var(--green);color:#fff}
+@media(prefers-color-scheme:dark){nav.tabs button.on{color:#052e16}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 14px;box-shadow:var(--shadow)}
+.card h2{margin:0 0 6px;font-size:19px}
+.card h3{margin:18px 0 8px;font-size:16px}
+.card h3:first-child{margin-top:0}
+.hint{color:var(--muted);font-size:14px;margin:4px 0 12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+@media(max-width:640px){.grid,.grid3{grid-template-columns:1fr}}
+label.f{display:block;font-size:13.5px;font-weight:650;margin-bottom:10px}
+label.f span{display:block;margin-bottom:5px;color:var(--muted)}
+input[type=text],input[type=date],input[type=password],input[type=url],select,textarea{
+  width:100%;min-height:46px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--input);font-size:16px}
+textarea{min-height:84px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--green);outline-offset:1px;border-color:var(--green)}
+.seg{display:flex;gap:8px;align-items:stretch}
+.seg button{flex:1;min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-weight:700;font-size:15px;padding:8px 6px}
+.seg button.on{background:var(--green-soft);border-color:var(--green);color:var(--green)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 18px;border-radius:12px;
+  border:1.5px solid var(--line);background:var(--card);font-weight:700;font-size:15px;text-decoration:none;color:var(--ink)}
+.btn.primary{background:var(--green);border-color:var(--green);color:#fff}
+@media(prefers-color-scheme:dark){.btn.primary{color:#052e16}}
+.btn.danger{color:var(--red);border-color:var(--red)}
+.btn.small{min-height:40px;padding:6px 12px;font-size:14px;border-radius:10px}
+.btn.big{width:100%;min-height:56px;font-size:17px}
+.btn:disabled{opacity:.55;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row.end{justify-content:flex-end}
+.counters{display:flex;gap:10px;margin:12px 0;flex-wrap:wrap}
+.chip{flex:1;min-width:92px;text-align:center;border-radius:12px;padding:10px 6px;font-weight:800;font-size:17px}
+.chip small{display:block;font-size:12.5px;font-weight:650;opacity:.85}
+.chip.p{background:var(--green-soft);color:var(--green)}
+.chip.f{background:var(--red-soft);color:var(--red)}
+.chip.t{background:var(--blue-soft);color:var(--blue)}
+.chip.a{background:var(--amber-soft);color:var(--amber)}
+ul.students{list-style:none;margin:0;padding:0}
+ul.students li{display:flex;align-items:center;gap:12px;padding:9px 4px;border-bottom:1px solid var(--line)}
+ul.students li:last-child{border-bottom:none}
+.num{width:30px;text-align:right;color:var(--muted);font-size:14px;flex:none}
+.sname{flex:1;min-width:0}
+.sname b{display:block;font-size:16px;overflow-wrap:anywhere}
+.sname small{color:var(--muted)}
+li.absent .sname b{color:var(--red)}
+.pf{flex:none;width:74px;height:50px;border-radius:12px;border:2px solid var(--green);background:var(--green-soft);
+  color:var(--green);font-weight:900;font-size:18px;line-height:1.15;padding:2px}
+.pf small{display:block;font-size:8.5px;font-weight:800;letter-spacing:0;white-space:nowrap}
+.pf.falta{background:var(--red-soft);border-color:var(--red);color:var(--red)}
+.notice{border-radius:12px;padding:12px 14px;font-size:14.5px;margin:12px 0}
+.notice.warn{background:var(--amber-soft);color:var(--amber)}
+.notice.ok{background:var(--green-soft);color:var(--green)}
+.notice.err{background:var(--red-soft);color:var(--red)}
+.notice.info{background:var(--blue-soft);color:var(--blue)}
+.empty{text-align:center;color:var(--muted);padding:26px 14px}
+.subtabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.subtabs button{min-height:42px;padding:8px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);font-weight:700;font-size:14px}
+.subtabs button.on{background:var(--green);border-color:var(--green);color:#fff}
+@media(prefers-color-scheme:dark){.subtabs button.on{color:#052e16}}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-size:13px}
+@media(max-width:640px){
+  table{font-size:13px}
+  th,td{padding:7px 4px;overflow-wrap:anywhere}
+  th{font-size:12px}
+}
+td.c,th.c{text-align:center}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12.5px;font-weight:750}
+.badge.ok{background:var(--green-soft);color:var(--green)}
+.badge.wait{background:var(--amber-soft);color:var(--amber)}
+.badge.gray{background:var(--blue-soft);color:var(--blue)}
+.callcard{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.callcard h4{margin:0 0 3px;font-size:16px}
+.callcard p{margin:2px 0;color:var(--muted);font-size:14px}
+code,pre.code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}
+textarea.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;min-height:220px;white-space:pre}
+ol.steps{margin:8px 0 14px;padding-left:22px}
+ol.steps li{margin-bottom:7px}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:60;padding:18px}
+.modal{background:var(--card);border-radius:16px;padding:20px;max-width:440px;width:100%}
+.modal h3{margin:0 0 8px}
+.modal.wide{max-width:860px;max-height:88vh;overflow:auto}
+.print-preview{background:#fff;color:#111;border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto;font-size:13.5px}
+.print-preview h1{font-size:18px;margin:0 0 2px}
+.print-preview h2{font-size:15px;margin:14px 0 6px}
+.print-preview th,.print-preview td{border:1px solid #bbb;padding:4px 7px}
+.pf-print-p{color:#166534;font-weight:800}.pf-print-f{color:#b91c1c;font-weight:800}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  background:var(--green-d);color:#fff;padding:12px 20px;border-radius:12px;font-weight:700;z-index:70;max-width:92vw;text-align:center;box-shadow:0 4px 18px rgba(0,0,0,.3)}
+@media(prefers-color-scheme:dark){#toast{background:#166534}}
+.hidden{display:none!important}
+.filebox{border:2px dashed var(--line);border-radius:14px;padding:18px;text-align:center;margin-bottom:12px}
+.filebox input{max-width:100%}
+.preview-group{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+.preview-group textarea{min-height:130px;font-size:14px}
+.preview-group .fonte{color:var(--muted);font-size:13px;margin:2px 0 0;overflow-wrap:anywhere}
+.filebox.drag{border-color:var(--green);background:var(--green-soft)}
+details.secondary{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:20px}
+details.secondary>summary{cursor:pointer;font-weight:750;font-size:15.5px;padding:4px 0}
+details.names-edit{margin-top:10px}
+details.names-edit>summary{cursor:pointer;font-weight:650;font-size:14px;color:var(--muted);padding:4px 0}
+.new-turma-fields{border:1px dashed var(--line);border-radius:10px;padding:10px 12px 2px;margin-top:10px}
+#printArea{display:none}
+@media print{
+  body{background:#fff}
+  .wrap,nav.tabs,#toast{display:none!important}
+  #printArea{display:block;color:#000;padding:10px;font-size:13px}
+  #printArea h1{font-size:18px;margin:0 0 2px}
+  #printArea h2{font-size:15px;margin:14px 0 6px}
+  #printArea table{font-size:12.5px}
+  #printArea th,#printArea td{border:1px solid #999;padding:4px 6px}
+  .pf-print-p{color:#166534;font-weight:800}.pf-print-f{color:#b91c1c;font-weight:800}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="escola" id="hdrSchool">E.E. Nossa Senhora Auxiliadora</div>
+    <h1>Lista de Chamada Virtual</h1>
+    <p>Apuração de frequência da turma na data — todos começam como <b>presentes</b>; toque apenas nos faltosos.</p>
+  </header>
+
+  <nav class="tabs" aria-label="Áreas">
+    <button id="tabTeacher" class="on" type="button">Fazer chamada</button>
+    <button id="tabCoord" type="button">🔒 Coordenação</button>
+  </nav>
+
+  <!-- ============ PROFESSOR ============ -->
+  <main id="viewTeacher">
+    <section class="card">
+      <h2>Dados da chamada</h2>
+      <p class="hint">Escolha o nível e a turma, confira a data e marque as faltas.</p>
+      <label class="f"><span>Qual é o nível de ensino da turma?</span></label>
+      <div class="seg" role="group" aria-label="Nível de ensino">
+        <button type="button" id="segEF">Ensino Fundamental</button>
+        <button type="button" id="segEM">Ensino Médio</button>
+      </div>
+      <div style="height:12px"></div>
+      <div class="grid">
+        <label class="f"><span>Turma / turno</span><select id="selTurma"></select></label>
+        <label class="f"><span>Data da chamada</span><input type="date" id="inpData"></label>
+        <label class="f"><span>Nome do professor</span><input type="text" id="inpProfessor" placeholder="Seu nome" autocomplete="name"></label>
+        <label class="f"><span>Componente curricular (opcional)</span><input type="text" id="inpComponente" placeholder="Ex.: Matemática"></label>
+      </div>
+      <div id="queueNotice"></div>
+    </section>
+
+    <section class="card" id="cardStudents">
+      <h2 id="studentsTitle">Estudantes</h2>
+      <p class="hint"><b>Deve ser assinalado o nome dos alunos presentes.</b> Todos já vêm marcados como <b>P (presente)</b>. Toque no botão para marcar <b>F (falta)</b>; toque de novo para voltar a presente.</p>
+      <div class="counters">
+        <div class="chip t"><span id="cntTotal">0</span><small>estudantes</small></div>
+        <div class="chip p"><span id="cntP">0</span><small>presentes</small></div>
+        <div class="chip f"><span id="cntF">0</span><small>faltosos</small></div>
+      </div>
+      <div class="grid">
+        <label class="f"><span>Buscar estudante</span><input type="text" id="inpSearch" placeholder="Digite parte do nome"></label>
+        <div class="row" style="align-items:flex-end;padding-bottom:10px">
+          <button type="button" class="btn small" id="btnAllP">Marcar todos presentes</button>
+          <button type="button" class="btn small" id="btnAllF">Marcar todos faltosos</button>
+        </div>
+      </div>
+      <div id="studentArea"></div>
+    </section>
+
+    <section class="card">
+      <label class="f"><span>Observações (opcional)</span>
+        <textarea id="inpObs" placeholder="Ex.: aula de reposição, estudante saiu mais cedo, justificativas…"></textarea></label>
+      <button type="button" class="btn primary big" id="btnSend">Enviar chamada</button>
+      <div id="sendStatus"></div>
+    </section>
+  </main>
+
+  <!-- ============ COORDENAÇÃO: SENHA ============ -->
+  <main id="viewGate" class="hidden">
+    <section class="card" style="max-width:460px;margin:24px auto">
+      <h2>🔒 Área da coordenação</h2>
+      <p class="hint">Área restrita: turmas, listas de estudantes, chamadas, relatórios e configuração da planilha Google.</p>
+      <label class="f"><span>Senha da coordenação</span>
+        <input type="password" id="inpPass" autocomplete="current-password" placeholder="Digite a senha"></label>
+      <button type="button" class="btn primary big" id="btnUnlock">Entrar</button>
+      <div id="gateStatus"></div>
+    </section>
+  </main>
+
+  <!-- ============ COORDENAÇÃO ============ -->
+  <main id="viewCoord" class="hidden">
+    <div class="row" style="justify-content:space-between;margin-bottom:12px">
+      <strong style="font-size:18px">Coordenação</strong>
+      <button type="button" class="btn small" id="btnLock">Bloquear</button>
+    </div>
+    <div class="notice warn"><b>Importante:</b> as listas de turmas, as chamadas e o endereço da planilha ficam salvos <b>neste navegador</b>.
+      Para os professores abrirem a aplicação já pronta (com listas e planilha configuradas), use em <b>Backup</b> o botão
+      <b>“Exportar aplicação configurada”</b>, publique esse arquivo (ex.: Cloudflare, renomeando para <code>index.html</code>) e envie o link aos professores.
+      A outra opção é configurar o aparelho de cada professor aqui nesta área.
+      A senha é uma barreira de interface desta página (sem servidor): não compartilhe o link da coordenação além da equipe.</div>
+
+    <div class="subtabs" id="coordTabs">
+      <button type="button" data-sec="escola" class="on">Escola e turmas</button>
+      <button type="button" data-sec="listas">Estudantes e importação</button>
+      <button type="button" data-sec="chamadas">Chamadas</button>
+      <button type="button" data-sec="relatorios">Relatórios</button>
+      <button type="button" data-sec="google">Planilha Google</button>
+      <button type="button" data-sec="backup">Backup</button>
+    </div>
+
+    <!-- Escola e turmas -->
+    <section class="card coord-sec" data-sec="escola">
+      <h2>Dados da escola</h2>
+      <div class="grid">
+        <label class="f"><span>Nome da escola</span><input type="text" id="schoolNome"></label>
+        <label class="f"><span>Município / UF</span><input type="text" id="schoolMunicipio" placeholder="Ex.: Pará de Minas/MG"></label>
+        <label class="f"><span>Contato (telefone/e-mail, opcional)</span><input type="text" id="schoolContato"></label>
+      </div>
+      <p class="hint">As alterações são salvas automaticamente neste navegador.</p>
+      <h3>Turmas</h3>
+      <div class="grid3">
+        <label class="f"><span>Nome da turma</span><input type="text" id="turmaNome" placeholder="Ex.: 1º ano EM 1"></label>
+        <label class="f"><span>Nível</span><select id="turmaNivel">
+          <option value="EF">Ensino Fundamental</option><option value="EM">Ensino Médio</option></select></label>
+        <label class="f"><span>Turno</span><select id="turmaTurno">
+          <option>Matutino</option><option>Vespertino</option><option>Noturno</option><option>Integral</option></select></label>
+      </div>
+      <div class="row">
+        <button type="button" class="btn primary" id="btnTurmaSave">Adicionar turma</button>
+        <button type="button" class="btn hidden" id="btnTurmaCancel">Cancelar edição</button>
+      </div>
+      <div id="turmaList" style="margin-top:14px"></div>
+    </section>
+
+    <!-- Estudantes e importação -->
+    <section class="card coord-sec hidden" data-sec="listas">
+      <h2>Carregar todas as turmas de uma só vez</h2>
+      <p class="hint">Selecione <b>vários arquivos de uma vez</b> (um por turma) <b>ou um único arquivo com todas as turmas</b>:
+        planilha <b>XLS/XLSX/CSV</b> com uma aba por turma ou com uma <b>coluna Turma</b>, e <b>PDF/Word (.docx)</b> com um título de seção por turma
+        (ex.: “1º ano EM 1 — Matutino”). A aplicação reconhece a turma de cada lista pelo <b>nome do arquivo, nome da aba, coluna Turma ou título da seção</b>,
+        casa com as turmas cadastradas — criando as que ainda não existirem — e mostra uma <b>prévia única</b> para você conferir e confirmar tudo de uma vez.</p>
+      <div class="filebox" id="fileBox">
+        <p style="margin:0 0 10px"><b>Selecione os arquivos das listas</b> (pode selecionar vários, ou arrastar e soltar aqui)</p>
+        <input type="file" id="fileImport" accept=".xls,.xlsx,.csv,.pdf,.docx" multiple>
+        <p class="hint" style="margin:10px 0 0">Dica: nomes como <code>1em2.xlsx</code>, <code>lista-9-ef-1.pdf</code> ou abas chamadas “2º ano EM 3” são reconhecidos automaticamente.</p>
+      </div>
+      <div id="importStatus"></div>
+      <div id="importPreview"></div>
+
+      <details class="secondary">
+      <summary>Opções secundárias — uma turma por vez (colar nomes ou cadastro manual)</summary>
+      <h3>Colar lista de nomes</h3>
+      <p class="hint">Um estudante por linha. Matrícula opcional após ponto e vírgula: <code>Nome do Estudante;123456</code></p>
+      <div class="grid">
+        <label class="f"><span>Turma de destino</span><select id="pasteTurma"></select></label>
+        <label class="f"><span>Como importar</span><select id="pasteMode">
+          <option value="replace">Substituir a lista atual da turma</option>
+          <option value="append">Acrescentar sem duplicar nomes</option></select></label>
+      </div>
+      <label class="f"><span>Nomes dos estudantes</span>
+        <textarea id="pasteNames" placeholder="Ana Clara Souza&#10;Bruno Henrique Lima;2026001&#10;Carla Dias Ferreira" style="min-height:140px"></textarea></label>
+      <button type="button" class="btn primary" id="btnPasteImport">Importar nomes colados</button>
+
+      <h3>Cadastro manual de estudantes</h3>
+      <label class="f"><span>Turma</span><select id="manualTurma"></select></label>
+      <div class="grid">
+        <label class="f"><span>Nome do estudante</span><input type="text" id="studentNome" placeholder="Nome completo"></label>
+        <label class="f"><span>Matrícula (opcional)</span><input type="text" id="studentMatricula" placeholder="Nº de matrícula"></label>
+      </div>
+      <div class="row">
+        <button type="button" class="btn primary" id="btnStudentSave">Adicionar estudante</button>
+        <button type="button" class="btn hidden" id="btnStudentCancel">Cancelar edição</button>
+        <button type="button" class="btn" id="btnSortStudents">Ordenar por nome</button>
+        <button type="button" class="btn" id="btnPrintList">Imprimir lista da turma</button>
+      </div>
+      <div id="manualList" style="margin-top:14px"></div>
+      </details>
+    </section>
+
+    <!-- Chamadas -->
+    <section class="card coord-sec hidden" data-sec="chamadas">
+      <h2>Chamadas feitas neste navegador</h2>
+      <p class="hint">Histórico local das chamadas enviadas ou guardadas na fila deste aparelho. As chamadas enviadas também ficam na planilha Google.</p>
+      <div class="grid3">
+        <label class="f"><span>De</span><input type="date" id="callFrom"></label>
+        <label class="f"><span>Até</span><input type="date" id="callTo"></label>
+        <label class="f"><span>Turma</span><select id="callTurma"><option value="">Todas as turmas</option></select></label>
+      </div>
+      <div class="row" style="margin-bottom:12px">
+        <button type="button" class="btn small" id="btnRetryQueue">Enviar fila pendente agora</button>
+        <span id="queueInfo" class="hint" style="margin:0"></span>
+      </div>
+      <div id="callList"></div>
+    </section>
+
+    <!-- Relatórios -->
+    <section class="card coord-sec hidden" data-sec="relatorios">
+      <h2>Relatórios de frequência</h2>
+      <div class="grid3">
+        <label class="f"><span>De</span><input type="date" id="repFrom"></label>
+        <label class="f"><span>Até</span><input type="date" id="repTo"></label>
+        <label class="f"><span>Turma</span><select id="repTurma"><option value="">Todas as turmas</option></select></label>
+      </div>
+      <div class="row" style="margin-bottom:14px">
+        <button type="button" class="btn small" id="btnRepCsv">Exportar CSV (detalhado)</button>
+        <button type="button" class="btn small" id="btnRepPdf">Exportar PDF (estudantes × datas)</button>
+        <button type="button" class="btn small" id="btnRepPrint">Imprimir relatório</button>
+      </div>
+      <div id="repArea"></div>
+    </section>
+
+    <!-- Google -->
+    <section class="card coord-sec hidden" data-sec="google">
+      <h2>Planilha Google de destino</h2>
+      <p class="hint">As chamadas são enviadas para a planilha
+        <a id="sheetLink" href="https://docs.google.com/spreadsheets/d/1aTgyi6Jd8s24pD2_Y8hsF37H16XnC4IuLZh31olsZSE/edit" target="_blank" rel="noopener"><b>frequencia_app</b></a>,
+        na aba <b>Frequência</b> (Escola | Data | Turma | Estudante | Status | Professor | Enviado em | Observações).
+        Reenviar a mesma data + turma <b>substitui</b> o envio anterior, sem duplicar linhas.
+        Antes de enviar, a aplicação também <b>consulta a planilha</b>: se a chamada daquele dia para aquela turma já tiver sido enviada
+        (por qualquer professor), o professor recebe um <b>alerta</b> e só envia de novo se confirmar.
+        Se você já implantou uma versão anterior do código, substitua o código na planilha por este e implante uma <b>nova versão</b>
+        (Implantar → Gerenciar implantações → editar → Nova versão), senão a consulta à planilha não funciona e vale só o histórico do aparelho.</p>
+      <h3>Passo a passo (uma única vez)</h3>
+      <ol class="steps">
+        <li>Abra a planilha <b>frequencia_app</b> pelo link acima, na conta Google da coordenação.</li>
+        <li>No menu, clique em <b>Extensões → Apps Script</b>.</li>
+        <li>Apague o código que estiver lá, <b>cole o código abaixo</b> e clique em salvar (ícone de disquete).</li>
+        <li>Clique em <b>Implantar → Nova implantação</b>, escolha o tipo <b>Aplicativo da Web</b>.</li>
+        <li>Em “Executar como”, escolha <b>Eu</b>; em “Quem pode acessar”, escolha <b>Qualquer pessoa</b>. Clique em <b>Implantar</b> e autorize.</li>
+        <li>Copie o <b>URL do aplicativo da Web</b> (termina em <code>/exec</code>) e cole no campo abaixo.</li>
+        <li>Toque em <b>Testar conexão</b>. Depois, exporte a aplicação configurada (aba Backup) para os professores.</li>
+      </ol>
+      <label class="f"><span>Código do Apps Script (copiar e colar na planilha)</span>
+        <textarea class="code" id="appsCode" readonly></textarea></label>
+      <button type="button" class="btn" id="btnCopyCode">Copiar código</button>
+      <h3>Endereço de envio</h3>
+      <label class="f"><span>URL do aplicativo da Web (termina em /exec)</span>
+        <input type="url" id="execUrl" placeholder="https://script.google.com/macros/s/…/exec"></label>
+      <div class="row">
+        <button type="button" class="btn primary" id="btnSaveExec">Salvar endereço</button>
+        <button type="button" class="btn" id="btnTestExec">Testar conexão</button>
+      </div>
+      <div id="execStatus"></div>
+    </section>
+
+    <!-- Backup -->
+    <section class="card coord-sec hidden" data-sec="backup">
+      <h2>Backup e aplicação para os professores</h2>
+      <p class="hint">O backup guarda escola, turmas, estudantes, chamadas e o endereço da planilha em um arquivo JSON.</p>
+      <div class="row">
+        <button type="button" class="btn" id="btnBackup">Baixar backup (JSON)</button>
+        <label class="btn" style="cursor:pointer">Restaurar backup
+          <input type="file" id="fileRestore" accept=".json,application/json" class="hidden"></label>
+      </div>
+      <h3>Arquivo pronto para os professores</h3>
+      <p class="hint">Gera um arquivo HTML desta aplicação já com <b>listas de turmas e endereço da planilha embutidos</b>.
+        Renomeie para <code>index.html</code>, publique (ex.: Cloudflare) e envie o link aos professores — eles abrem sem login e só fazem a chamada.</p>
+      <button type="button" class="btn primary" id="btnExportApp">Exportar aplicação configurada (HTML)</button>
+      <h3>Recomeçar</h3>
+      <p class="hint">Apaga turmas, estudantes, chamadas e configurações deste navegador e volta às turmas iniciais vazias.</p>
+      <button type="button" class="btn danger" id="btnClearAll">Apagar tudo e recomeçar</button>
+      <div id="backupStatus"></div>
+    </section>
+  </main>
+</div>
+
+<div id="printArea"></div>
+<div id="modalRoot"></div>
+<div id="toast" class="hidden" role="status"></div>
+
+<script type="text/plain" id="appsScriptSource">// Lista de Chamada Virtual — recebe as chamadas e grava na aba "Frequência".
+// Cole este código em Extensões > Apps Script da planilha frequencia_app,
+// depois Implante como Aplicativo da Web (executar como: Eu; acesso: Qualquer pessoa).
+
+function doGet(e) {
+  var params = (e && e.parameter) || {};
+  if (params.action === 'consultaChamada') {
+    return responder(consultarChamada(params.dataBR || '', params.turma || ''));
+  }
+  return responder({ ok: true, servico: 'chamada' });
+}
+
+// Consulta de existência: já há chamada enviada para esta data + turma?
+// Devolve quem enviou e quando, para o alerta ao professor.
+function consultarChamada(dataBR, turma) {
+  var planilha = SpreadsheetApp.getActiveSpreadsheet();
+  var aba = planilha.getSheetByName('Frequência');
+  if (!aba || aba.getLastRow() < 2) return { ok: true, existe: false };
+  var valores = aba.getDataRange().getValues();
+  var professor = '', enviadoEm = '', professores = [], registros = 0;
+  for (var i = 1; i < valores.length; i++) {
+    var dataCelula = valores[i][1];
+    var dataTexto = (dataCelula instanceof Date)
+      ? Utilities.formatDate(dataCelula, Session.getScriptTimeZone(), 'dd/MM/yyyy')
+      : String(dataCelula);
+    if (dataTexto === dataBR && String(valores[i][2]) === turma) {
+      registros++;
+      professor = String(valores[i][5] || '');
+      var envioCelula = valores[i][6];
+      enviadoEm = (envioCelula instanceof Date)
+        ? Utilities.formatDate(envioCelula, Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm:ss')
+        : String(envioCelula || '');
+      if (professor && professores.indexOf(professor) < 0) professores.push(professor);
+    }
+  }
+  if (!registros) return { ok: true, existe: false };
+  return { ok: true, existe: true, professor: professor, professores: professores,
+           enviadoEm: enviadoEm, registros: registros };
+}
+
+function doPost(e) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var dados = JSON.parse(e.postData.contents);
+    if (dados.action === 'teste') {
+      return responder({ ok: true, teste: true });
+    }
+    var planilha = SpreadsheetApp.getActiveSpreadsheet();
+    var aba = planilha.getSheetByName('Frequência') || planilha.insertSheet('Frequência');
+    var cabecalho = ['Escola', 'Data', 'Turma', 'Estudante', 'Status', 'Professor', 'Enviado em', 'Observações'];
+    if (aba.getLastRow() === 0) {
+      aba.appendRow(cabecalho);
+      aba.getRange(1, 1, 1, cabecalho.length).setFontWeight('bold');
+      aba.setFrozenRows(1);
+    }
+    // Remove envio anterior da mesma data + turma, de qualquer professor
+    // (o professor é alertado antes e o reenvio confirmado substitui o anterior).
+    var valores = aba.getDataRange().getValues();
+    for (var i = valores.length - 1; i >= 1; i--) {
+      var dataCelula = valores[i][1];
+      var dataTexto = (dataCelula instanceof Date)
+        ? Utilities.formatDate(dataCelula, Session.getScriptTimeZone(), 'dd/MM/yyyy')
+        : String(dataCelula);
+      if (dataTexto === dados.dataBR &&
+          String(valores[i][2]) === dados.turma) {
+        aba.deleteRow(i + 1);
+      }
+    }
+    var agora = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm:ss');
+    var linhas = dados.registros.map(function (r) {
+      return [dados.escola, dados.dataBR, dados.turma, r.nome, r.status,
+              dados.professor, agora, dados.observacoes || ''];
+    });
+    if (linhas.length) {
+      aba.getRange(aba.getLastRow() + 1, 1, linhas.length, cabecalho.length).setValues(linhas);
+    }
+    return responder({ ok: true, linhas: linhas.length });
+  } catch (erro) {
+    return responder({ ok: false, erro: String(erro) });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function responder(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+</script>
+
+<script>
+(function(){
+'use strict';
+var LS_KEY = 'listaChamadaVirtual_v1';
+// Somente a impressão digital (SHA-256) da senha da coordenação fica no código.
+var COORD_PASS_HASH = 'd417c3add16ecb32152b504a39be3ec8ec5860f870c179da1ab6b5e5b084d4d6';
+var COORD_PASS_FALLBACK = 0x9aa63ce6;
+var SHEET_URL = 'https://docs.google.com/spreadsheets/d/1aTgyi6Jd8s24pD2_Y8hsF37H16XnC4IuLZh31olsZSE/edit';
+var $ = function(id){ return document.getElementById(id); };
+function uid(){ return 'id' + Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+function norm(s){ return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(); }
+function todayISO(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function brDate(iso){ if(!iso) return ''; var p=iso.split('-'); return p.length===3 ? p[2]+'/'+p[1]+'/'+p[0] : iso; }
+
+function seedTurmas(){
+  var defs = [
+    ['9º ano EF 1','EF'],['9º ano EF 2','EF'],['9º ano EF 3','EF'],
+    ['1º ano EM 1','EM'],['1º ano EM 2','EM'],['1º ano EM 3','EM'],['1º ano EM 4','EM'],
+    ['2º ano EM 1','EM'],['2º ano EM 2','EM'],['2º ano EM 3','EM'],['2º ano EM 4','EM'],
+    ['3º ano EM 1','EM'],['3º ano EM 2','EM'],['3º ano EM 3','EM']
+  ];
+  return defs.map(function(d,i){ return {id:'turma'+(i+1), nome:d[0], nivel:d[1], turno:'Matutino', students:[]}; });
+}
+function defaultState(){
+  return {
+    school:{nome:'E.E. Nossa Senhora Auxiliadora', municipio:'', contato:''},
+    turmas:seedTurmas(),
+    calls:[],
+    config:{execUrl:'', sheetUrl:SHEET_URL}
+  };
+}
+var state = load();
+function load(){
+  try{
+    var raw = localStorage.getItem(LS_KEY);
+    if(raw){ var s = JSON.parse(raw); if(s && s.turmas) return s; }
+  }catch(e){}
+  if(window.__PRECONFIG__ && window.__PRECONFIG__.turmas){
+    try{ localStorage.setItem(LS_KEY, JSON.stringify(window.__PRECONFIG__)); }catch(e){}
+    return JSON.parse(JSON.stringify(window.__PRECONFIG__));
+  }
+  return defaultState();
+}
+function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){} }
+
+/* ---------- toast / modal ---------- */
+var toastTimer=null;
+function toast(msg){
+  var t=$('toast'); t.textContent=msg; t.classList.remove('hidden');
+  clearTimeout(toastTimer); toastTimer=setTimeout(function(){ t.classList.add('hidden'); }, 3400);
+}
+function confirmModal(title, text, okLabel, onOk){
+  var root=$('modalRoot');
+  root.innerHTML='<div class="modal-bg"><div class="modal"><h3>'+esc(title)+'</h3><p class="hint">'+esc(text)+'</p>'+
+    '<div class="row end"><button type="button" class="btn" id="mCancel">Cancelar</button>'+
+    '<button type="button" class="btn danger" id="mOk">'+esc(okLabel)+'</button></div></div></div>';
+  $('mCancel').onclick=function(){ root.innerHTML=''; };
+  $('mOk').onclick=function(){ root.innerHTML=''; onOk(); };
+}
+
+/* ---------- navegação ---------- */
+var unlocked=false;
+try{ unlocked = sessionStorage.getItem('lcv_unlocked')==='1'; }catch(e){}
+function show(view){
+  $('viewTeacher').classList.toggle('hidden', view!=='teacher');
+  $('viewGate').classList.toggle('hidden', view!=='gate');
+  $('viewCoord').classList.toggle('hidden', view!=='coord');
+  $('tabTeacher').classList.toggle('on', view==='teacher');
+  $('tabCoord').classList.toggle('on', view!=='teacher');
+  $('tabCoord').textContent = unlocked ? 'Coordenação' : '🔒 Coordenação';
+  window.scrollTo(0,0);
+}
+$('tabTeacher').onclick=function(){ show('teacher'); renderTeacher(); };
+$('tabCoord').onclick=function(){
+  if(unlocked){ show('coord'); renderCoord(); }
+  else { show('gate'); setTimeout(function(){ $('inpPass').focus(); },50); }
+};
+function checkPass(value){
+  if(window.crypto && crypto.subtle && crypto.subtle.digest){
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)).then(function(buf){
+      var hex=Array.prototype.map.call(new Uint8Array(buf),function(b){ return b.toString(16).padStart(2,'0'); }).join('');
+      return hex===COORD_PASS_HASH;
+    }).catch(function(){ return checkPassFallback(value); });
+  }
+  return Promise.resolve(checkPassFallback(value));
+}
+function checkPassFallback(value){
+  var h=0x811c9dc5;
+  for(var i=0;i<value.length;i++){ h^=value.charCodeAt(i); h=(h*0x01000193)>>>0; }
+  return h===COORD_PASS_FALLBACK;
+}
+function tryUnlock(){
+  checkPass($('inpPass').value).then(function(ok){
+    if(ok){
+      unlocked=true; try{ sessionStorage.setItem('lcv_unlocked','1'); }catch(e){}
+      $('inpPass').value=''; $('gateStatus').innerHTML='';
+      show('coord'); renderCoord(); toast('Área da coordenação liberada.');
+    } else {
+      $('gateStatus').innerHTML='<div class="notice err"><b>Senha incorreta.</b> Confira e tente de novo.</div>';
+      $('inpPass').select();
+    }
+  });
+}
+$('btnUnlock').onclick=tryUnlock;
+$('inpPass').addEventListener('keydown',function(e){ if(e.key==='Enter') tryUnlock(); });
+$('btnLock').onclick=function(){
+  unlocked=false; try{ sessionStorage.removeItem('lcv_unlocked'); }catch(e){}
+  show('teacher'); renderTeacher(); toast('Coordenação bloqueada.');
+};
+$('coordTabs').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-sec]'); if(!b) return;
+  Array.prototype.forEach.call($('coordTabs').children,function(x){ x.classList.toggle('on', x===b); });
+  Array.prototype.forEach.call(document.querySelectorAll('.coord-sec'),function(s){
+    s.classList.toggle('hidden', s.getAttribute('data-sec')!==b.getAttribute('data-sec'));
+  });
+  renderCoord();
+});
+
+/* ---------- professor ---------- */
+var nivelSel='EM', turmaSel=null, marks={};
+function turmasDoNivel(n){ return state.turmas.filter(function(t){ return t.nivel===n; }); }
+function turmaById(id){ return state.turmas.filter(function(t){ return t.id===id; })[0] || null; }
+function turmaLabel(t){ return t.nome + (t.turno ? ' — ' + t.turno : ''); }
+
+function renderTeacher(){
+  $('hdrSchool').textContent = state.school.nome || 'Escola';
+  $('segEF').classList.toggle('on', nivelSel==='EF');
+  $('segEM').classList.toggle('on', nivelSel==='EM');
+  var list=turmasDoNivel(nivelSel);
+  if(!list.some(function(t){ return t.id===turmaSel; })) turmaSel = list.length ? list[0].id : null;
+  $('selTurma').innerHTML = list.length
+    ? list.map(function(t){ return '<option value="'+t.id+'"'+(t.id===turmaSel?' selected':'')+'>'+esc(turmaLabel(t))+' ('+t.students.length+' estudantes)</option>'; }).join('')
+    : '<option value="">Nenhuma turma cadastrada neste nível</option>';
+  if(!$('inpData').value) $('inpData').value=todayISO();
+  renderStudents();
+  renderQueueNotice();
+}
+function currentTurma(){ return turmaById(turmaSel); }
+function ensureMarks(){
+  var t=currentTurma(); if(!t) return;
+  t.students.forEach(function(s){ if(!(s.id in marks)) marks[s.id]='P'; });
+}
+function renderStudents(){
+  var t=currentTurma(), area=$('studentArea');
+  ensureMarks();
+  if(!t){
+    $('studentsTitle').textContent='Estudantes';
+    $('cntTotal').textContent='0'; $('cntP').textContent='0'; $('cntF').textContent='0';
+    area.innerHTML='<div class="empty">Nenhuma turma neste nível. A coordenação cadastra as turmas na área restrita.</div>';
+    return;
+  }
+  $('studentsTitle').textContent='Estudantes — '+turmaLabel(t);
+  var total=t.students.length;
+  var faltas=t.students.filter(function(s){ return marks[s.id]==='F'; }).length;
+  $('cntTotal').textContent=total; $('cntP').textContent=total-faltas; $('cntF').textContent=faltas;
+  if(!total){
+    area.innerHTML='<div class="empty"><b>Esta turma ainda não tem lista de estudantes.</b><br>'+
+      'A coordenação importa a lista na área restrita (Estudantes e importação) ou exporta a aplicação configurada para os professores.</div>';
+    return;
+  }
+  var q=norm($('inpSearch').value);
+  var shown=t.students.map(function(s,i){ return {s:s,i:i}; })
+    .filter(function(x){ return !q || norm(x.s.nome).indexOf(q)>=0; });
+  if(!shown.length){ area.innerHTML='<div class="empty">Nenhum estudante encontrado para essa busca.</div>'; return; }
+  area.innerHTML='<ul class="students">'+shown.map(function(x){
+    var f=marks[x.s.id]==='F';
+    return '<li class="'+(f?'absent':'')+'"><span class="num">'+(x.i+1)+'</span>'+
+      '<span class="sname"><b>'+esc(x.s.nome)+'</b>'+(x.s.matricula?'<small>Matrícula '+esc(x.s.matricula)+'</small>':'')+'</span>'+
+      '<button type="button" class="pf'+(f?' falta':'')+'" data-sid="'+x.s.id+'" aria-label="'+esc(x.s.nome)+': '+(f?'faltoso, toque para marcar presente':'presente, toque para marcar falta')+'">'+
+      (f?'F<small>FALTA</small>':'P<small>PRESENTE</small>')+'</button></li>';
+  }).join('')+'</ul>';
+}
+$('studentArea').addEventListener('click',function(e){
+  var b=e.target.closest('button.pf'); if(!b) return;
+  var id=b.getAttribute('data-sid');
+  marks[id] = marks[id]==='F' ? 'P' : 'F';
+  renderStudents();
+});
+$('segEF').onclick=function(){ nivelSel='EF'; turmaSel=null; marks={}; renderTeacher(); };
+$('segEM').onclick=function(){ nivelSel='EM'; turmaSel=null; marks={}; renderTeacher(); };
+$('selTurma').onchange=function(){ turmaSel=this.value; marks={}; renderStudents(); };
+$('inpSearch').addEventListener('input',renderStudents);
+$('btnAllP').onclick=function(){ var t=currentTurma(); if(t) t.students.forEach(function(s){ marks[s.id]='P'; }); renderStudents(); };
+$('btnAllF').onclick=function(){ var t=currentTurma(); if(t) t.students.forEach(function(s){ marks[s.id]='F'; }); renderStudents(); };
+
+function pendingCalls(){ return state.calls.filter(function(c){ return c.statusEnvio==='fila'; }); }
+function renderQueueNotice(){
+  var n=pendingCalls().length, el=$('queueNotice');
+  el.innerHTML = n ? '<div class="notice warn"><b>'+n+' chamada(s) aguardando envio</b> neste aparelho (sem internet ou planilha ainda não configurada). '+
+    'Elas serão enviadas quando houver conexão e endereço da planilha.</div>' : '';
+}
+
+function payloadFor(call){
+  return {
+    action:'chamada',
+    escola: state.school.nome,
+    data: call.data, dataBR: brDate(call.data),
+    turma: call.turmaNome, nivel: call.nivel==='EF' ? 'Ensino Fundamental' : 'Ensino Médio',
+    professor: call.professor, componente: call.componente || '',
+    observacoes: (call.componente ? '['+call.componente+'] ' : '') + (call.obs || ''),
+    registros: call.registros.map(function(r){ return {nome:r.nome, matricula:r.matricula||'', status:r.status}; })
+  };
+}
+function postToSheet(payload){
+  var url=(state.config.execUrl||'').trim();
+  if(!url) return Promise.reject(new Error('sem-url'));
+  return fetch(url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});
+}
+function trySendCall(call){
+  return postToSheet(payloadFor(call)).then(function(){
+    call.statusEnvio='enviado'; call.enviadoEm=new Date().toISOString(); save();
+  });
+}
+/* Alerta de chamada já enviada: mesma turma + mesma data, de qualquer professor.
+   Verifica o histórico local deste aparelho e, havendo URL /exec configurada,
+   consulta também a planilha Google via Apps Script. Se a consulta falhar
+   (sem internet, código antigo na planilha etc.), segue só com o histórico
+   local, sem bloquear o envio. */
+function chamadaAnteriorLocal(data, turmaId){
+  var achadas=state.calls.filter(function(c){ return c.data===data && c.turmaId===turmaId; });
+  if(!achadas.length) return null;
+  var c=achadas[0]; // histórico guardado do mais recente para o mais antigo
+  var quandoIso=c.enviadoEm || c.criadoEm || '';
+  var quando='';
+  if(quandoIso){ var d=new Date(quandoIso); if(!isNaN(d)) quando=d.toLocaleString('pt-BR'); }
+  return { professor:c.professor||'', quando:quando, fonte:'histórico deste aparelho',
+           pendente:c.statusEnvio!=='enviado' };
+}
+function consultarPlanilha(data, turmaNome){
+  var url=(state.config.execUrl||'').trim();
+  if(!url) return Promise.resolve(null);
+  var sep=url.indexOf('?')>=0 ? '&' : '?';
+  var consulta=url+sep+'action=consultaChamada&dataBR='+encodeURIComponent(brDate(data))+
+    '&turma='+encodeURIComponent(turmaNome);
+  var requisicao=fetch(consulta,{method:'GET'}).then(function(r){ return r.text(); })
+    .then(function(txt){
+      var dados=JSON.parse(txt);
+      // Código antigo na planilha responde sem o campo "existe": trata como sem resposta.
+      if(!dados || dados.ok!==true || typeof dados.existe!=='boolean') return null;
+      if(!dados.existe) return { existe:false };
+      return { existe:true, professor:dados.professor||'', quando:dados.enviadoEm||'',
+               fonte:'planilha Google', pendente:false };
+    });
+  var limite=new Promise(function(resolve){ setTimeout(function(){ resolve(null); }, 7000); });
+  return Promise.race([requisicao, limite]).catch(function(){ return null; });
+}
+function alertaChamadaJaEnviada(info, data, turmaNome, onConfirm, onCancel){
+  var root=$('modalRoot');
+  var frase=info.pendente
+    ? 'A chamada de <b>'+esc(brDate(data))+'</b> da turma <b>'+esc(turmaNome)+'</b> já foi registrada neste aparelho e aguarda envio.'
+    : 'A chamada de <b>'+esc(brDate(data))+'</b> da turma <b>'+esc(turmaNome)+'</b> já foi enviada.';
+  var detalhes='';
+  if(info.professor) detalhes+='<br>Enviada por: <b>'+esc(info.professor)+'</b>';
+  if(info.quando) detalhes+='<br>Horário do envio: <b>'+esc(info.quando)+'</b>';
+  detalhes+='<br><small>Verificação: '+esc(info.fonte)+'.</small>';
+  root.innerHTML='<div class="modal-bg"><div class="modal" role="alertdialog" aria-labelledby="dupTitle">'+
+    '<h3 id="dupTitle">⚠️ Chamada já enviada</h3>'+
+    '<div class="notice warn" style="margin-top:0">'+frase+detalhes+'</div>'+
+    '<p class="hint">Você pode enviar mesmo assim — nesse caso, o novo envio <b>substitui</b> a chamada anterior dessa turma nessa data.</p>'+
+    '<div class="row end"><button type="button" class="btn" id="dupCancel">Cancelar</button>'+
+    '<button type="button" class="btn primary" id="dupOk">Enviar mesmo assim</button></div></div></div>';
+  $('dupCancel').onclick=function(){ root.innerHTML=''; onCancel(); };
+  $('dupOk').onclick=function(){ root.innerHTML=''; onConfirm(); };
+  root.querySelector('.modal-bg').addEventListener('click',function(e){
+    if(e.target===this){ root.innerHTML=''; onCancel(); }
+  });
+  setTimeout(function(){ $('dupCancel').focus(); },50);
+}
+$('btnSend').onclick=function(){
+  var t=currentTurma(), st=$('sendStatus');
+  var professor=$('inpProfessor').value.trim();
+  var data=$('inpData').value || todayISO();
+  if(!t){ st.innerHTML='<div class="notice err">Selecione uma turma.</div>'; return; }
+  if(!t.students.length){ st.innerHTML='<div class="notice err">Esta turma ainda não tem estudantes cadastrados. Avise a coordenação.</div>'; return; }
+  if(!professor){ st.innerHTML='<div class="notice err">Informe o <b>nome do professor</b> antes de enviar.</div>'; $('inpProfessor').focus(); return; }
+  var btn=$('btnSend'); btn.disabled=true; btn.textContent='Verificando envio anterior…';
+  var local=chamadaAnteriorLocal(data, t.id);
+  consultarPlanilha(data, turmaLabel(t)).then(function(planilha){
+    var anterior=(planilha && planilha.existe) ? planilha : local;
+    if(!anterior){ enviarChamada(t, professor, data); return; }
+    btn.disabled=false; btn.textContent='Enviar chamada';
+    alertaChamadaJaEnviada(anterior, data, turmaLabel(t),
+      function(){ enviarChamada(t, professor, data); },
+      function(){
+        st.innerHTML='<div class="notice info">Envio cancelado. A chamada anterior de <b>'+esc(turmaLabel(t))+
+          '</b> em '+brDate(data)+' continua valendo.</div>';
+      });
+  });
+};
+function enviarChamada(t, professor, data){
+  var st=$('sendStatus');
+  ensureMarks();
+  var call={
+    id:uid(), data:data, turmaId:t.id, turmaNome:turmaLabel(t), nivel:t.nivel,
+    professor:professor, componente:$('inpComponente').value.trim(), obs:$('inpObs').value.trim(),
+    registros:t.students.map(function(s){ return {nome:s.nome, matricula:s.matricula||'', status:marks[s.id]==='F'?'F':'P'}; }),
+    criadoEm:new Date().toISOString(), enviadoEm:'', statusEnvio:'fila'
+  };
+  // Reenvio mesma data+turma (confirmado após o alerta) substitui o registro
+  // local anterior, mesmo que tenha sido de outro professor.
+  state.calls = state.calls.filter(function(c){
+    return !(c.data===call.data && c.turmaId===call.turmaId);
+  });
+  state.calls.unshift(call); save();
+  var faltosos=call.registros.filter(function(r){ return r.status==='F'; }).length;
+  var resumo='<b>'+esc(call.turmaNome)+'</b> em '+brDate(data)+': '+(call.registros.length-faltosos)+' presentes e '+faltosos+' faltoso(s).';
+  var btn=$('btnSend'); btn.disabled=true; btn.textContent='Enviando…';
+  trySendCall(call).then(function(){
+    st.innerHTML='<div class="notice ok">✅ <b>Chamada enviada para a planilha Google.</b><br>'+resumo+
+      '<br>Se precisar corrigir, ajuste as marcas e envie de novo — o reenvio substitui o anterior.</div>';
+    toast('Chamada enviada ✓');
+  }).catch(function(){
+    var motivo = (state.config.execUrl||'').trim()
+      ? 'Sem conexão no momento: a chamada ficou <b>guardada na fila deste aparelho</b> e será enviada depois.'
+      : 'A planilha Google ainda não foi configurada pela coordenação: a chamada ficou <b>guardada na fila deste aparelho</b>.';
+    st.innerHTML='<div class="notice warn">💾 <b>Chamada salva.</b><br>'+resumo+'<br>'+motivo+'</div>';
+    toast('Chamada salva na fila');
+  }).then(function(){
+    btn.disabled=false; btn.textContent='Enviar chamada'; renderQueueNotice();
+  });
+}
+
+/* ---------- coordenação: render geral ---------- */
+function fillTurmaSelects(){
+  var opts=state.turmas.map(function(t){ return '<option value="'+t.id+'">'+esc(turmaLabel(t))+' — '+(t.nivel==='EF'?'Fundamental':'Médio')+' ('+t.students.length+')</option>'; }).join('');
+  ['pasteTurma','manualTurma'].forEach(function(id){
+    var el=$(id), v=el.value; el.innerHTML=opts || '<option value="">Nenhuma turma</option>';
+    if(v && turmaById(v)) el.value=v;
+  });
+  ['callTurma','repTurma'].forEach(function(id){
+    var el=$(id), v=el.value;
+    el.innerHTML='<option value="">Todas as turmas</option>'+state.turmas.map(function(t){
+      return '<option value="'+t.id+'">'+esc(turmaLabel(t))+'</option>'; }).join('');
+    el.value=v;
+  });
+}
+function renderCoord(){
+  $('hdrSchool').textContent = state.school.nome || 'Escola';
+  $('schoolNome').value=state.school.nome||'';
+  $('schoolMunicipio').value=state.school.municipio||'';
+  $('schoolContato').value=state.school.contato||'';
+  $('execUrl').value=state.config.execUrl||'';
+  $('appsCode').value=$('appsScriptSource').textContent.trim();
+  fillTurmaSelects();
+  renderTurmaList(); renderManualList(); renderCalls(); renderReport();
+}
+['schoolNome','schoolMunicipio','schoolContato'].forEach(function(id){
+  $(id).addEventListener('input',function(){
+    state.school.nome=$('schoolNome').value; state.school.municipio=$('schoolMunicipio').value;
+    state.school.contato=$('schoolContato').value; save();
+    $('hdrSchool').textContent=state.school.nome||'Escola';
+  });
+});
+
+/* turmas CRUD */
+var editingTurma=null;
+function renderTurmaList(){
+  var el=$('turmaList');
+  if(!state.turmas.length){ el.innerHTML='<div class="empty">Nenhuma turma cadastrada.</div>'; return; }
+  el.innerHTML='<table><thead><tr><th>Turma</th><th>Nível</th><th>Turno</th><th class="c">Estudantes</th><th></th></tr></thead><tbody>'+
+    state.turmas.map(function(t){
+      return '<tr><td><b>'+esc(t.nome)+'</b></td><td>'+(t.nivel==='EF'?'Fundamental':'Médio')+'</td><td>'+esc(t.turno)+'</td>'+
+      '<td class="c">'+t.students.length+'</td><td style="white-space:nowrap;text-align:right">'+
+      '<button type="button" class="btn small" data-edit-turma="'+t.id+'">Editar</button> '+
+      '<button type="button" class="btn small danger" data-del-turma="'+t.id+'">Excluir</button></td></tr>';
+    }).join('')+'</tbody></table>';
+}
+$('btnTurmaSave').onclick=function(){
+  var nome=$('turmaNome').value.trim();
+  if(!nome){ toast('Informe o nome da turma.'); $('turmaNome').focus(); return; }
+  if(editingTurma){
+    var t=turmaById(editingTurma);
+    if(t){ t.nome=nome; t.nivel=$('turmaNivel').value; t.turno=$('turmaTurno').value; }
+    editingTurma=null; $('btnTurmaSave').textContent='Adicionar turma'; $('btnTurmaCancel').classList.add('hidden');
+    toast('Turma atualizada ✓');
+  } else {
+    state.turmas.push({id:uid(), nome:nome, nivel:$('turmaNivel').value, turno:$('turmaTurno').value, students:[]});
+    toast('Turma adicionada ✓');
+  }
+  $('turmaNome').value=''; save(); renderCoord();
+};
+$('btnTurmaCancel').onclick=function(){
+  editingTurma=null; $('turmaNome').value=''; $('btnTurmaSave').textContent='Adicionar turma';
+  $('btnTurmaCancel').classList.add('hidden');
+};
+$('turmaList').addEventListener('click',function(e){
+  var ed=e.target.closest('[data-edit-turma]'), del=e.target.closest('[data-del-turma]');
+  if(ed){
+    var t=turmaById(ed.getAttribute('data-edit-turma')); if(!t) return;
+    editingTurma=t.id; $('turmaNome').value=t.nome; $('turmaNivel').value=t.nivel; $('turmaTurno').value=t.turno;
+    $('btnTurmaSave').textContent='Salvar turma'; $('btnTurmaCancel').classList.remove('hidden');
+    $('turmaNome').focus(); window.scrollTo(0,0);
+  }
+  if(del){
+    var t2=turmaById(del.getAttribute('data-del-turma')); if(!t2) return;
+    confirmModal('Excluir turma?', 'A turma "'+t2.nome+'" e sua lista de '+t2.students.length+' estudante(s) serão apagadas deste navegador. As chamadas já feitas continuam no histórico.',
+      'Excluir turma', function(){
+        state.turmas=state.turmas.filter(function(x){ return x.id!==t2.id; });
+        save(); renderCoord(); toast('Turma excluída.');
+      });
+  }
+});
+
+/* ---------- importação em bloco (todas as turmas de uma só vez) ---------- */
+var importGroups=[]; // {titulo, fonte, students:[{nome,matricula}], proposta:{nome,nivel,turno}|null, destinoId}
+function looksLikeName(line){
+  var s=String(line||'').replace(/\s+/g,' ').trim();
+  if(s.length<5) return false;
+  if(!/[A-Za-zÀ-ÿ]/.test(s)) return false;
+  var n=norm(s);
+  var blocked=['nome','aluno','estudante','matricula','turma','lista','escola','professor','data','assinatura',
+    'ensino fundamental','ensino medio','nossa senhora','frequencia','chamada','total','pagina','ano letivo','turno','serie'];
+  if(blocked.some(function(b){ return n===b || n.indexOf(b+':')===0; })) return false;
+  if(/(nossa senhora|lista de (estudantes|alunos|chamada|presenca)|escola estadual|secretaria|governo do estado)/.test(n)) return false;
+  // Título de turma ("1º ano EM 3 — Matutino", "Turma: 2º EM 1") não é nome de estudante.
+  if(/^(turma\b|\d)/i.test(s) && parseTurmaLabel(s)) return false;
+  var keywords={ano:1,em:1,ef:1,turma:1,matutino:1,vespertino:1,noturno:1,integral:1,ensino:1,
+    medio:1,fundamental:1,lista:1,estudantes:1,alunos:1,aluno:1,estudante:1,nome:1,matricula:1,turno:1,serie:1,escola:1};
+  var words=s.split(' ').filter(function(w){
+    return /[A-Za-zÀ-ÿ]{2,}/.test(w) && !keywords[norm(w).replace(/[^a-z]/g,'')];
+  });
+  return words.length>=2;
+}
+function cleanNameLine(line){
+  var s=String(line||'').replace(/\s+/g,' ').trim();
+  s=s.replace(/^\d{1,3}\s*[-–.)]\s*/,'');           // remove numeração inicial
+  s=s.replace(/\s+\d{5,}\s*$/,'');                    // remove matrícula solta no fim
+  return s.trim();
+}
+function linesToStudents(lines){
+  var out=[], seen={};
+  lines.forEach(function(line){
+    var raw=String(line||'').trim(); if(!raw) return;
+    var matricula='';
+    var m=raw.match(/^(.*?)[;\t]\s*(\d[\d.\-/]*)\s*$/);
+    if(m){ raw=m[1]; matricula=m[2]; }
+    var nome=cleanNameLine(raw);
+    if(!looksLikeName(nome)) return;
+    var k=norm(nome); if(seen[k]) return; seen[k]=1;
+    out.push({nome:nome, matricula:matricula});
+  });
+  return out;
+}
+
+/* Reconhece a turma a partir de um texto qualquer: nome de arquivo, nome de aba,
+   valor da coluna Turma ou título de seção. Ex.: "1º ano EM 2", "lista-9ef1",
+   "2EM3 vespertino", "Turma: 3º ano do Ensino Médio 1", "9º A". */
+function parseTurmaLabel(raw){
+  var original=String(raw||'');
+  var n=norm(original).replace(/[_]+/g,' ');
+  if(!n) return null;
+  var turno='', turnoExplicit=false;
+  if(/\b(matutino|manha)\b/.test(n)){ turno='Matutino'; turnoExplicit=true; }
+  else if(/\b(vespertino|tarde)\b/.test(n)){ turno='Vespertino'; turnoExplicit=true; }
+  else if(/\b(noturno|noite)\b/.test(n)){ turno='Noturno'; turnoExplicit=true; }
+  else if(/\bintegral\b/.test(n)){ turno='Integral'; turnoExplicit=true; }
+  var ano=null, nivel=null, numero='';
+  var m;
+  // Compacto: 9ef1, 1em2, 9 ef 1, 1-em-2
+  if((m=n.match(/\b([6-9])\s*-?\s*ef\s*-?\s*([1-9])?\b/))){ ano=+m[1]; nivel='EF'; numero=m[2]||''; }
+  else if((m=n.match(/\b([1-3])\s*-?\s*em\s*-?\s*([1-9])?\b/))){ ano=+m[1]; nivel='EM'; numero=m[2]||''; }
+  // Com ordinal: "2º EM 3", "9º EF 1" (comum na coluna Turma)
+  else if((m=n.match(/\b([6-9])\s*[ºo°]\s*ef\b\s*[-–—:]?\s*(?:turma\s*)?([1-9])?/))){ ano=+m[1]; nivel='EF'; numero=m[2]||''; }
+  else if((m=n.match(/\b([1-3])\s*[ºo°]\s*em\b\s*[-–—:]?\s*(?:turma\s*)?([1-9])?/))){ ano=+m[1]; nivel='EM'; numero=m[2]||''; }
+  // "1º ano EM 2", "9 ano do ensino fundamental 1", "3º ano medio turma 2"
+  else if((m=n.match(/\b([1-9])\s*[ºo°]?\s*ano\s+(?:do\s+)?(?:ensino\s+)?(fundamental|medio|ef|em)\b\s*[-–—:]?\s*(?:turma\s*)?([1-9])?/))){
+    ano=+m[1]; nivel=(m[2]==='fundamental'||m[2]==='ef')?'EF':'EM'; numero=m[3]||'';
+  }
+  // "ensino medio 1 ano 2" / "fundamental 9 ano 1"
+  else if((m=n.match(/\b(?:ensino\s+)?(fundamental|medio)\b[^0-9]{0,12}([1-9])\s*[ºo°]?\s*ano\b\s*[-–—:]?\s*(?:turma\s*)?([1-9])?/))){
+    nivel=m[1]==='fundamental'?'EF':'EM'; ano=+m[2]; numero=m[3]||'';
+  }
+  // "9º ano 1", "1 ano 2" (nível inferido pelo ano, no contexto desta escola)
+  else if((m=n.match(/\b([1-9])\s*[ºo°]\s*ano\b\s*[-–—:]?\s*(?:turma\s*)?([1-9])?/)) ||
+          (m=n.match(/\bturma\s*[:\-]?\s*([1-9])\s*[ºo°]?\s*ano\b\s*[-–—:]?\s*([1-9])?/))){
+    ano=+m[1]; numero=m[2]||''; nivel=ano>=6?'EF':'EM';
+  }
+  // "9º A", "2º B", aba "1A"
+  else if((m=n.match(/\b([1-9])\s*[ºo°]\s*[-–—]?\s*([a-z])\b/)) ||
+          (m=n.trim().match(/^([1-9])\s*[-–—]?\s*([a-z])$/))){
+    ano=+m[1]; numero=m[2].toUpperCase(); nivel=ano>=6?'EF':'EM';
+  }
+  if(ano===null) return null;
+  if(nivel==='EM' && (ano<1||ano>3)) return null;
+  if(nivel==='EF' && (ano<1||ano>9)) return null;
+  return {
+    nome: ano+'º ano '+nivel+(numero?' '+numero:''),
+    nivel:nivel, turno:turno||'Matutino', turnoExplicit:turnoExplicit,
+    key:nivel+'|'+ano+'|'+String(numero).toLowerCase()
+  };
+}
+function genericProposta(titulo){
+  // "Turma Azul", "Turma 101" etc. viram proposta de turma nova (editável na prévia).
+  var s=String(titulo||'').replace(/\s+/g,' ').trim();
+  var m=s.match(/^turma\s*[:\-]?\s+(.{2,40})$/i);
+  if(m && !/^(de|da|do)\b/i.test(m[1])){
+    var nome='Turma '+m[1].trim();
+    return {nome:nome, nivel:'EM', turno:'Matutino'};
+  }
+  return null;
+}
+function matchExistingTurma(parsed, rawLabel){
+  if(parsed){
+    var candidates=state.turmas.filter(function(t){
+      var tp=parseTurmaLabel(t.nome);
+      return tp && tp.key===parsed.key;
+    });
+    if(candidates.length){
+      if(parsed.turnoExplicit){
+        var same=candidates.filter(function(t){ return norm(t.turno)===norm(parsed.turno); });
+        return same.length ? same[0].id : null; // mesmo nome em outro turno = turma nova
+      }
+      var mat=candidates.filter(function(t){ return norm(t.turno)==='matutino'; });
+      return (mat[0]||candidates[0]).id;
+    }
+    return null;
+  }
+  var label=norm(String(rawLabel||'').replace(/^turma\s*[:\-]?\s+/i,''));
+  if(label){
+    var found=state.turmas.filter(function(t){
+      return norm(t.nome)===label || norm(t.nome)===norm('turma '+label);
+    });
+    if(found.length) return found[0].id;
+  }
+  return null;
+}
+function makeImportGroup(raw){
+  var parsed=parseTurmaLabel(raw.label)||parseTurmaLabel(raw.titulo)||parseTurmaLabel(raw.fonte);
+  var proposta=parsed
+    ? {nome:parsed.nome, nivel:parsed.nivel, turno:parsed.turno}
+    : genericProposta(raw.label||raw.titulo);
+  var destinoId=matchExistingTurma(parsed, raw.label||raw.titulo);
+  if(!destinoId && proposta) destinoId='__new__';
+  return {
+    titulo:raw.titulo, fonte:raw.fonte||raw.titulo, students:raw.students,
+    proposta:proposta, destinoId:destinoId||''
+  };
+}
+function mergeImportGroups(groups){
+  // Listas da mesma turma (ex.: dois arquivos) viram um grupo só na prévia.
+  var out=[], byKey={};
+  groups.forEach(function(g){
+    var key='';
+    if(g.destinoId && g.destinoId!=='__new__') key='id:'+g.destinoId;
+    else if(g.destinoId==='__new__' && g.proposta) key='new:'+norm(g.proposta.nome)+'|'+g.proposta.nivel+'|'+norm(g.proposta.turno);
+    if(key && byKey[key]){
+      var prev=byKey[key], seen={};
+      prev.students.forEach(function(s){ seen[norm(s.nome)]=1; });
+      g.students.forEach(function(s){ if(!seen[norm(s.nome)]){ seen[norm(s.nome)]=1; prev.students.push(s); } });
+      if(prev.fonte.indexOf(g.fonte)<0) prev.fonte+='  +  '+g.fonte;
+    } else {
+      if(key) byKey[key]=g;
+      out.push(g);
+    }
+  });
+  return out;
+}
+
+/* Planilha: uma aba pode ser uma turma, ter coluna Turma (várias turmas) ou
+   títulos de seção separando as turmas. */
+function findSheetHeader(rows){
+  var header={idx:-1,nameCol:0,matCol:-1,turmaCol:-1,nivelCol:-1,turnoCol:-1};
+  for(var i=0;i<Math.min(rows.length,15);i++){
+    var row=rows[i]||[], found=false;
+    for(var j=0;j<row.length;j++){
+      var c=norm(row[j]);
+      if(c==='nome'||c.indexOf('nome do')===0||c==='aluno'||c==='estudante'||c.indexOf('nome completo')===0){ header.nameCol=j; found=true; }
+      else if(c.indexOf('matricula')>=0||c==='ra'||c.indexOf('codigo')===0) header.matCol=j;
+      else if(c==='turma'||c.indexOf('turma ')===0||c==='classe'||c==='sala') header.turmaCol=j;
+      else if(c.indexOf('nivel')>=0||c==='ensino') header.nivelCol=j;
+      else if(c==='turno') header.turnoCol=j;
+    }
+    if(found){ header.idx=i; break; }
+  }
+  if(header.idx<0){
+    var maxCol=0; rows.forEach(function(r){ maxCol=Math.max(maxCol,(r||[]).length); });
+    var best=-1;
+    for(var col=0;col<maxCol;col++){
+      var cnt=rows.filter(function(r){ return looksLikeName(cleanNameLine((r||[])[col])); }).length;
+      if(cnt>best){ best=cnt; header.nameCol=col; }
+    }
+  }
+  return header;
+}
+function rowStudent(row, header){
+  var nome=cleanNameLine((row||[])[header.nameCol]);
+  if(!looksLikeName(nome)){
+    // Sem cabeçalho confiável: procura a primeira célula que parece nome.
+    for(var j=0;j<(row||[]).length;j++){
+      var cand=cleanNameLine(row[j]);
+      if(looksLikeName(cand) && !parseTurmaLabel(cand)){ nome=cand; break; }
+    }
+  }
+  if(!looksLikeName(nome)) return null;
+  return {nome:nome, matricula:header.matCol>=0?String(row[header.matCol]||'').trim():''};
+}
+function sheetToGroups(rows, titulo, fonte){
+  var header=findSheetHeader(rows);
+  var start=header.idx>=0?header.idx+1:0;
+  var i, row, stu;
+  if(header.turmaCol>=0){
+    var byTurma={}, order=[];
+    for(i=start;i<rows.length;i++){
+      row=rows[i]||[]; stu=rowStudent(row,header); if(!stu) continue;
+      var label=String(row[header.turmaCol]||'').trim();
+      var extra=[header.nivelCol>=0?row[header.nivelCol]:'', header.turnoCol>=0?row[header.turnoCol]:'']
+        .filter(function(v){ return String(v||'').trim(); }).join(' ');
+      var fullLabel=(label+' '+extra).trim()||titulo;
+      var k=norm(fullLabel);
+      if(!byTurma[k]){ byTurma[k]={titulo:label||titulo, fonte:fonte, label:fullLabel, students:[], seen:{}}; order.push(k); }
+      var nk=norm(stu.nome);
+      if(!byTurma[k].seen[nk]){ byTurma[k].seen[nk]=1; byTurma[k].students.push(stu); }
+    }
+    return order.map(function(k){ var g=byTurma[k]; delete g.seen; return g; })
+      .filter(function(g){ return g.students.length; });
+  }
+  // Títulos de seção dentro da aba: linha curta que é nome de turma.
+  // Varre desde o topo: o primeiro título pode vir antes do cabeçalho "Nome".
+  var sections=[], current=null;
+  for(i=0;i<rows.length;i++){
+    row=rows[i]||[];
+    var cells=row.map(function(c){ return String(c||'').trim(); }).filter(Boolean);
+    var joined=cells.join(' ');
+    var isHeading=joined.length<=70 && cells.length<=3 &&
+      (/^turma\b/i.test(cells[0]||'') || /\d/.test(cells[0]||'')) &&
+      (parseTurmaLabel(cells[0]) || /^turma\s*[:\-]?\s+\S/i.test(cells[0]||''));
+    if(isHeading){
+      current={titulo:joined, fonte:fonte, label:joined, students:[], seen:{}};
+      sections.push(current);
+      continue;
+    }
+    stu=rowStudent(row,header); if(!stu) continue;
+    if(!current){
+      current={titulo:titulo, fonte:fonte, label:titulo, students:[], seen:{}};
+      sections.push(current);
+    }
+    var nk2=norm(stu.nome);
+    if(!current.seen[nk2]){ current.seen[nk2]=1; current.students.push(stu); }
+  }
+  var withStudents=sections.filter(function(g){ return g.students.length; });
+  withStudents.forEach(function(g){ delete g.seen; });
+  if(withStudents.length===1 && !parseTurmaLabel(withStudents[0].label) && !genericProposta(withStudents[0].label)){
+    withStudents[0].titulo=titulo; withStudents[0].label=titulo;
+  }
+  return withStudents;
+}
+function sheetToStudents(rows){
+  var groups=sheetToGroups(rows,'','');
+  var out=[], seen={};
+  groups.forEach(function(g){ g.students.forEach(function(s){
+    if(!seen[norm(s.nome)]){ seen[norm(s.nome)]=1; out.push(s); }
+  }); });
+  return out;
+}
+
+/* Texto (PDF/Word): seções separadas por título de turma. */
+function isTurmaHeading(line){
+  var s=String(line||'').replace(/\s+/g,' ').trim();
+  if(!s || s.length>80) return false;
+  var words=s.split(' ').length;
+  if(/^turma\s*[:\-]/i.test(s) && words<=8) return true;
+  if(parseTurmaLabel(s) && words<=9 && /\b(ano|ef|em|fundamental|medio|turma)\b/i.test(norm(s))) return true;
+  if(/^turma\s+\S+/i.test(s) && words<=5) return true;
+  return false;
+}
+function linesToGroups(lines, titulo, fonte){
+  var sections=[], current=null;
+  lines.forEach(function(line){
+    var s=String(line||'').trim();
+    if(isTurmaHeading(s)){
+      current={titulo:s, fonte:fonte, label:s, lines:[]};
+      sections.push(current);
+      return;
+    }
+    if(!current){
+      current={titulo:titulo, fonte:fonte, label:titulo, lines:[]};
+      sections.push(current);
+    }
+    current.lines.push(line);
+  });
+  return sections.map(function(g){
+    return {titulo:g.titulo, fonte:g.fonte, label:g.label, students:linesToStudents(g.lines)};
+  }).filter(function(g){ return g.students.length; });
+}
+
+function parseSpreadsheetFile(file){
+  if(typeof XLSX==='undefined') return Promise.reject(new Error('A biblioteca de planilhas não carregou (sem internet?). Conecte e recarregue a página.'));
+  return file.arrayBuffer().then(function(buf){
+    var wb=XLSX.read(buf,{type:'array'});
+    var base=file.name.replace(/\.[^.]+$/,'');
+    var groups=[];
+    wb.SheetNames.forEach(function(name){
+      var rows=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:''});
+      var titulo=wb.SheetNames.length===1?base:name;
+      var fonte=file.name+(wb.SheetNames.length>1?' · aba “'+name+'”':'');
+      sheetToGroups(rows,titulo,fonte).forEach(function(g){
+        // Aba única sem turma reconhecível: tenta o nome do arquivo.
+        if(wb.SheetNames.length===1 && !parseTurmaLabel(g.label) && !genericProposta(g.label)) g.label=base;
+        groups.push(g);
+      });
+    });
+    return groups;
+  });
+}
+function parsePdfFile(file){
+  if(typeof pdfjsLib==='undefined') return Promise.reject(new Error('A biblioteca de PDF não carregou (sem internet?). Conecte e recarregue a página.'));
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  return file.arrayBuffer().then(function(buf){ return pdfjsLib.getDocument({data:buf}).promise; })
+  .then(function(pdf){
+    var lines=[], chain=Promise.resolve();
+    for(var p=1;p<=pdf.numPages;p++){
+      (function(pageNum){
+        chain=chain.then(function(){ return pdf.getPage(pageNum); })
+          .then(function(page){ return page.getTextContent(); })
+          .then(function(tc){
+            var byY={}, order=[];
+            tc.items.forEach(function(item){
+              var y=Math.round(item.transform[5]);
+              if(!(y in byY)){ byY[y]=[]; order.push(y); }
+              byY[y].push(item.str);
+            });
+            order.sort(function(a,b){ return b-a; });
+            order.forEach(function(y){ lines.push(byY[y].join(' ')); });
+          });
+      })(p);
+    }
+    return chain.then(function(){ return lines; });
+  }).then(function(lines){
+    return linesToGroups(lines, file.name.replace(/\.[^.]+$/,''), file.name);
+  });
+}
+function parseDocxFile(file){
+  if(typeof mammoth==='undefined') return Promise.reject(new Error('A biblioteca de Word não carregou (sem internet?). Conecte e recarregue a página.'));
+  var base=file.name.replace(/\.[^.]+$/,'');
+  return file.arrayBuffer().then(function(buf){
+    // Lê o documento na ordem: títulos/parágrafos viram seções de texto e
+    // tabelas viram linhas (respeitando a coluna Turma, se houver).
+    return mammoth.convertToHtml({arrayBuffer:buf}).then(function(res){
+      var doc=new DOMParser().parseFromString(res.value,'text/html');
+      var segments=[], currentLines=[], lastHeading='';
+      function flushLines(){
+        if(currentLines.length) segments.push({type:'lines',lines:currentLines});
+        currentLines=[];
+      }
+      Array.prototype.forEach.call(doc.body.children,function(el){
+        var tag=(el.tagName||'').toLowerCase();
+        if(tag==='table'){
+          flushLines();
+          var rows=Array.prototype.map.call(el.querySelectorAll('tr'),function(tr){
+            return Array.prototype.map.call(tr.querySelectorAll('th,td'),function(td){ return td.textContent.trim(); });
+          });
+          segments.push({type:'table',rows:rows,labelHint:lastHeading});
+        } else {
+          var text=(el.textContent||'').trim();
+          if(!text) return;
+          if(isTurmaHeading(text)) lastHeading=text;
+          currentLines.push(text);
+        }
+      });
+      flushLines();
+      var groups=[];
+      segments.forEach(function(seg){
+        if(seg.type==='lines'){
+          linesToGroups(seg.lines,base,file.name).forEach(function(g){ groups.push(g); });
+        } else {
+          sheetToGroups(seg.rows,seg.labelHint||base,file.name).forEach(function(g){
+            if(seg.labelHint && !parseTurmaLabel(g.label) && !genericProposta(g.label)) g.label=seg.labelHint;
+            groups.push(g);
+          });
+        }
+      });
+      if(groups.length) return groups;
+      return mammoth.extractRawText({arrayBuffer:buf}).then(function(raw){
+        return linesToGroups(raw.value.split('\n'), base, file.name);
+      });
+    });
+  });
+}
+function parseImportFile(file){
+  var ext=(file.name.split('.').pop()||'').toLowerCase();
+  if(ext==='xls'||ext==='xlsx'||ext==='csv') return parseSpreadsheetFile(file);
+  if(ext==='pdf') return parsePdfFile(file);
+  if(ext==='docx') return parseDocxFile(file);
+  return Promise.reject(new Error('Formato não aceito. Use XLS, XLSX, CSV, PDF ou Word (.docx).'));
+}
+
+function groupDisplayName(g){
+  if(g.destinoId && g.destinoId!=='__new__'){
+    var t=turmaById(g.destinoId);
+    if(t) return turmaLabel(t);
+  }
+  if(g.proposta) return g.proposta.nome+' — '+g.proposta.turno;
+  return g.titulo;
+}
+function renderImportPreview(){
+  var el=$('importPreview');
+  if(!importGroups.length){ el.innerHTML=''; return; }
+  var totalStudents=importGroups.reduce(function(a,g){ return a+g.students.length; },0);
+  var matched=importGroups.filter(function(g){ return g.destinoId && g.destinoId!=='__new__'; }).length;
+  var creating=importGroups.filter(function(g){ return g.destinoId==='__new__'; }).length;
+  var skipped=importGroups.length-matched-creating;
+  el.innerHTML='<h3>Prévia única — todas as turmas de uma vez</h3>'+
+    '<div class="counters">'+
+      '<div class="chip t">'+importGroups.length+'<small>turma(s) encontrada(s)</small></div>'+
+      '<div class="chip p">'+totalStudents+'<small>estudantes no total</small></div>'+
+      '<div class="chip t">'+matched+'<small>já cadastrada(s)</small></div>'+
+      '<div class="chip a">'+creating+'<small>será(ão) criada(s)</small></div>'+
+    '</div>'+
+    (skipped?'<div class="notice warn"><b>'+skipped+' lista(s) sem turma reconhecida</b> estão marcadas como “não importar”. '+
+      'Escolha a turma de destino (ou “Criar nova turma”) em cada uma abaixo, se quiser incluí-las.</div>':'')+
+    '<p class="hint">Confira o casamento de cada lista. Você pode trocar a turma de destino, ajustar nome/nível/turno das turmas novas e editar os nomes. '+
+    'Listas da mesma turma já vêm juntadas. Ao confirmar, <b>tudo é importado de uma vez</b>.</p>'+
+    '<div class="row" style="margin-bottom:12px"><span class="hint" style="margin:0">Aplicar a todas:</span>'+
+      '<button type="button" class="btn small" data-global-mode="replace">Substituir listas atuais</button>'+
+      '<button type="button" class="btn small" data-global-mode="append">Acrescentar sem duplicar</button></div>'+
+    importGroups.map(function(g,i){
+      var badge=!g.destinoId
+        ? '<span class="badge wait">sem turma reconhecida</span>'
+        : g.destinoId==='__new__'
+          ? '<span class="badge gray">nova turma</span>'
+          : '<span class="badge ok">turma cadastrada</span>';
+      var proposta=g.proposta||{nome:String(g.titulo||'').slice(0,60),nivel:'EM',turno:'Matutino'};
+      return '<div class="preview-group"><b>'+esc(groupDisplayName(g))+'</b> — '+g.students.length+' estudante(s) '+badge+
+        '<p class="fonte">Origem: '+esc(g.fonte)+(g.titulo && g.fonte.indexOf(g.titulo)<0?' · “'+esc(g.titulo)+'”':'')+'</p>'+
+        '<div class="grid" style="margin-top:10px">'+
+        '<label class="f"><span>Turma de destino</span><select data-imp-turma="'+i+'">'+
+          '<option value=""'+(!g.destinoId?' selected':'')+'>— não importar esta lista —</option>'+
+          '<option value="__new__"'+(g.destinoId==='__new__'?' selected':'')+'>➕ Criar nova turma</option>'+
+          state.turmas.map(function(t){ return '<option value="'+t.id+'"'+(t.id===g.destinoId?' selected':'')+'>'+esc(turmaLabel(t))+' ('+t.students.length+' atuais)</option>'; }).join('')+
+        '</select></label>'+
+        '<label class="f"><span>Modo</span><select data-imp-mode="'+i+'">'+
+          '<option value="replace">Substituir a lista atual</option>'+
+          '<option value="append">Acrescentar sem duplicar</option></select></label></div>'+
+        '<div class="new-turma-fields'+(g.destinoId==='__new__'?'':' hidden')+'" data-new-fields="'+i+'">'+
+          '<div class="grid3">'+
+          '<label class="f"><span>Nome da nova turma</span><input type="text" data-new-nome="'+i+'" value="'+esc(proposta.nome)+'"></label>'+
+          '<label class="f"><span>Nível</span><select data-new-nivel="'+i+'">'+
+            '<option value="EF"'+(proposta.nivel==='EF'?' selected':'')+'>Ensino Fundamental</option>'+
+            '<option value="EM"'+(proposta.nivel==='EM'?' selected':'')+'>Ensino Médio</option></select></label>'+
+          '<label class="f"><span>Turno</span><select data-new-turno="'+i+'">'+
+            ['Matutino','Vespertino','Noturno','Integral'].map(function(turno){
+              return '<option'+(proposta.turno===turno?' selected':'')+'>'+turno+'</option>';
+            }).join('')+'</select></label>'+
+          '</div></div>'+
+        '<details class="names-edit"><summary>Ver / editar nomes ('+g.students.length+')</summary>'+
+        '<textarea data-imp-names="'+i+'">'+esc(g.students.map(function(s){ return s.nome+(s.matricula?';'+s.matricula:''); }).join('\n'))+'</textarea></details></div>';
+    }).join('')+
+    '<div class="row"><button type="button" class="btn primary" id="btnConfirmImport">Confirmar importação de todas as turmas</button>'+
+    '<button type="button" class="btn" id="btnCancelImport">Cancelar</button></div>';
+  el.querySelectorAll('[data-global-mode]').forEach(function(btn){
+    btn.onclick=function(){
+      el.querySelectorAll('[data-imp-mode]').forEach(function(sel){ sel.value=btn.getAttribute('data-global-mode'); });
+      toast(btn.getAttribute('data-global-mode')==='replace'
+        ? 'Todas as turmas: substituir a lista atual.'
+        : 'Todas as turmas: acrescentar sem duplicar.');
+    };
+  });
+  el.querySelectorAll('[data-imp-turma]').forEach(function(sel){
+    sel.addEventListener('change',function(){
+      var i=sel.getAttribute('data-imp-turma');
+      var fields=el.querySelector('[data-new-fields="'+i+'"]');
+      if(fields) fields.classList.toggle('hidden', sel.value!=='__new__');
+    });
+  });
+  $('btnCancelImport').onclick=function(){ importGroups=[]; renderImportPreview(); $('importStatus').innerHTML=''; };
+  $('btnConfirmImport').onclick=function(){
+    var byDestino={}, order=[];
+    for(var i=0;i<importGroups.length;i++){
+      var destino=el.querySelector('[data-imp-turma="'+i+'"]').value;
+      if(!destino) continue;
+      var mode=el.querySelector('[data-imp-mode="'+i+'"]').value;
+      var students=linesToStudents(el.querySelector('[data-imp-names="'+i+'"]').value.split('\n'));
+      if(!students.length) continue;
+      var key, newTurma=null;
+      if(destino==='__new__'){
+        var nome=el.querySelector('[data-new-nome="'+i+'"]').value.trim();
+        if(!nome){ toast('Informe o nome da nova turma da lista '+(i+1)+'.'); return; }
+        newTurma={nome:nome, nivel:el.querySelector('[data-new-nivel="'+i+'"]').value,
+                  turno:el.querySelector('[data-new-turno="'+i+'"]').value};
+        var existing=state.turmas.filter(function(t){
+          return norm(t.nome)===norm(newTurma.nome) && t.nivel===newTurma.nivel && norm(t.turno)===norm(newTurma.turno);
+        })[0];
+        if(existing){ destino=existing.id; newTurma=null; key='id:'+destino; }
+        else key='new:'+norm(newTurma.nome)+'|'+newTurma.nivel+'|'+norm(newTurma.turno);
+      } else key='id:'+destino;
+      if(!byDestino[key]){
+        byDestino[key]={destinoId:destino, newTurma:newTurma, students:[], seen:{}, replace:false};
+        order.push(key);
+      }
+      var bucket=byDestino[key];
+      if(mode==='replace') bucket.replace=true;
+      students.forEach(function(s){
+        if(!bucket.seen[norm(s.nome)]){ bucket.seen[norm(s.nome)]=1; bucket.students.push(s); }
+      });
+    }
+    if(!order.length){ toast('Nenhuma lista selecionada para importar.'); return; }
+    var total=0, criadas=[];
+    order.forEach(function(key){
+      var bucket=byDestino[key], turma;
+      if(bucket.newTurma){
+        turma={id:uid(), nome:bucket.newTurma.nome, nivel:bucket.newTurma.nivel,
+               turno:bucket.newTurma.turno, students:[]};
+        state.turmas.push(turma);
+        criadas.push(turmaLabel(turma));
+      } else turma=turmaById(bucket.destinoId);
+      if(!turma) return;
+      applyStudents(turma, bucket.students, bucket.replace?'replace':'append');
+      total+=bucket.students.length;
+    });
+    var turmasAfetadas=order.length;
+    importGroups=[]; save(); renderCoord(); renderTeacher(); renderImportPreview();
+    $('importStatus').innerHTML='<div class="notice ok">✅ <b>Importação concluída de uma só vez:</b> '+total+
+      ' estudante(s) em '+turmasAfetadas+' turma(s)'+
+      (criadas.length?'; turma(s) criada(s): <b>'+criadas.map(esc).join('; ')+'</b>':'')+
+      '. Confira em “Escola e turmas” e, quando estiver tudo certo, exporte a aplicação configurada na aba Backup.</div>';
+    toast('Todas as listas importadas ✓');
+  };
+}
+function applyStudents(turma, students, mode){
+  var mapped=students.map(function(s){ return {id:uid(), nome:s.nome, matricula:s.matricula||''}; });
+  if(mode==='replace'){ turma.students=mapped; }
+  else{
+    var existing={}; turma.students.forEach(function(s){ existing[norm(s.nome)]=1; });
+    mapped.forEach(function(s){ if(!existing[norm(s.nome)]) turma.students.push(s); });
+  }
+  turma.students.sort(function(a,b){ return a.nome.localeCompare(b.nome,'pt-BR'); });
+}
+function handleImportFiles(fileList){
+  var files=Array.prototype.slice.call(fileList||[]);
+  if(!files.length) return;
+  var st=$('importStatus');
+  var rawGroups=[], errors=[];
+  var chain=Promise.resolve();
+  files.forEach(function(file, idx){
+    chain=chain.then(function(){
+      st.innerHTML='<div class="notice info">Lendo arquivo '+(idx+1)+' de '+files.length+': <b>'+esc(file.name)+'</b>…</div>';
+      return parseImportFile(file).then(function(groups){
+        if(!groups.length) errors.push(file.name+': nenhum nome de estudante reconhecido');
+        groups.forEach(function(g){ rawGroups.push(g); });
+      }).catch(function(e){
+        errors.push(file.name+': '+((e && e.message)||'não consegui ler'));
+      });
+    });
+  });
+  chain.then(function(){
+    importGroups=mergeImportGroups(rawGroups.map(makeImportGroup));
+    if(!importGroups.length){
+      st.innerHTML='<div class="notice err"><b>Nenhum nome de estudante foi reconhecido.</b> '+
+        'Confira se as listas têm nomes completos (nome e sobrenome), um por linha, e se a turma aparece no nome do arquivo, na aba, na coluna Turma ou no título da seção.'+
+        (errors.length?'<br>'+errors.map(esc).join('<br>'):'')+'</div>';
+    } else {
+      var totalStudents=importGroups.reduce(function(a,g){ return a+g.students.length; },0);
+      st.innerHTML='<div class="notice ok">Leitura concluída: <b>'+importGroups.length+' turma(s)</b> e <b>'+
+        totalStudents+' estudante(s)</b> em '+files.length+' arquivo(s). Confira a prévia única abaixo e confirme tudo de uma vez.'+
+        (errors.length?'<br><b>Atenção:</b> '+errors.map(esc).join('; '):'')+'</div>';
+    }
+    renderImportPreview();
+    if(importGroups.length) $('importPreview').scrollIntoView({behavior:'smooth',block:'start'});
+  });
+}
+$('fileImport').addEventListener('change',function(){
+  handleImportFiles(this.files);
+  this.value='';
+});
+(function(){
+  var box=$('fileBox');
+  if(!box) return;
+  ['dragenter','dragover'].forEach(function(ev){
+    box.addEventListener(ev,function(e){ e.preventDefault(); box.classList.add('drag'); });
+  });
+  ['dragleave','drop'].forEach(function(ev){
+    box.addEventListener(ev,function(e){ e.preventDefault(); box.classList.remove('drag'); });
+  });
+  box.addEventListener('drop',function(e){
+    if(e.dataTransfer) handleImportFiles(e.dataTransfer.files);
+  });
+})();
+$('btnPasteImport').onclick=function(){
+  var t=turmaById($('pasteTurma').value);
+  var students=linesToStudents($('pasteNames').value.split('\n'));
+  if(!t){ toast('Selecione a turma de destino.'); return; }
+  if(!students.length){ toast('Nenhum nome reconhecido. Um estudante por linha, com nome e sobrenome.'); return; }
+  applyStudents(t, students, $('pasteMode').value);
+  save(); renderCoord(); $('pasteNames').value='';
+  $('importStatus').innerHTML='<div class="notice ok">✅ <b>'+students.length+' estudante(s)</b> importados para <b>'+esc(turmaLabel(t))+'</b> (agora com '+t.students.length+').</div>';
+  toast('Nomes importados ✓');
+};
+
+/* cadastro manual */
+var editingStudent=null;
+function renderManualList(){
+  var t=turmaById($('manualTurma').value), el=$('manualList');
+  if(!t){ el.innerHTML='<div class="empty">Cadastre uma turma primeiro.</div>'; return; }
+  if(!t.students.length){ el.innerHTML='<div class="empty">A turma <b>'+esc(turmaLabel(t))+'</b> ainda não tem estudantes. Importe uma lista ou adicione manualmente acima.</div>'; return; }
+  el.innerHTML='<p class="hint"><b>'+esc(turmaLabel(t))+'</b> — '+t.students.length+' estudante(s)</p>'+
+    '<table><thead><tr><th class="c">Nº</th><th>Estudante</th><th>Matrícula</th><th></th></tr></thead><tbody>'+
+    t.students.map(function(s,i){
+      return '<tr><td class="c">'+(i+1)+'</td><td>'+esc(s.nome)+'</td><td>'+esc(s.matricula||'—')+'</td>'+
+      '<td style="white-space:nowrap;text-align:right"><button type="button" class="btn small" data-edit-stu="'+s.id+'">Editar</button> '+
+      '<button type="button" class="btn small danger" data-del-stu="'+s.id+'">Remover</button></td></tr>';
+    }).join('')+'</tbody></table>';
+}
+$('manualTurma').addEventListener('change',renderManualList);
+$('btnStudentSave').onclick=function(){
+  var t=turmaById($('manualTurma').value);
+  var nome=$('studentNome').value.trim();
+  if(!t){ toast('Selecione a turma.'); return; }
+  if(!nome){ toast('Informe o nome do estudante.'); $('studentNome').focus(); return; }
+  if(editingStudent){
+    var s=t.students.filter(function(x){ return x.id===editingStudent; })[0];
+    if(s){ s.nome=nome; s.matricula=$('studentMatricula').value.trim(); }
+    editingStudent=null; $('btnStudentSave').textContent='Adicionar estudante'; $('btnStudentCancel').classList.add('hidden');
+    toast('Estudante atualizado ✓');
+  } else {
+    t.students.push({id:uid(), nome:nome, matricula:$('studentMatricula').value.trim()});
+    toast('Estudante adicionado ✓');
+  }
+  $('studentNome').value=''; $('studentMatricula').value='';
+  save(); renderCoord();
+};
+$('btnStudentCancel').onclick=function(){
+  editingStudent=null; $('studentNome').value=''; $('studentMatricula').value='';
+  $('btnStudentSave').textContent='Adicionar estudante'; $('btnStudentCancel').classList.add('hidden');
+};
+$('btnSortStudents').onclick=function(){
+  var t=turmaById($('manualTurma').value); if(!t) return;
+  t.students.sort(function(a,b){ return a.nome.localeCompare(b.nome,'pt-BR'); });
+  save(); renderManualList(); toast('Lista ordenada por nome ✓');
+};
+$('manualList').addEventListener('click',function(e){
+  var t=turmaById($('manualTurma').value); if(!t) return;
+  var ed=e.target.closest('[data-edit-stu]'), del=e.target.closest('[data-del-stu]');
+  if(ed){
+    var s=t.students.filter(function(x){ return x.id===ed.getAttribute('data-edit-stu'); })[0]; if(!s) return;
+    editingStudent=s.id; $('studentNome').value=s.nome; $('studentMatricula').value=s.matricula||'';
+    $('btnStudentSave').textContent='Salvar estudante'; $('btnStudentCancel').classList.remove('hidden');
+    $('studentNome').focus();
+  }
+  if(del){
+    var s2=t.students.filter(function(x){ return x.id===del.getAttribute('data-del-stu'); })[0]; if(!s2) return;
+    confirmModal('Remover estudante?', '"'+s2.nome+'" será removido da lista de '+turmaLabel(t)+'.', 'Remover', function(){
+      t.students=t.students.filter(function(x){ return x.id!==s2.id; });
+      save(); renderCoord(); toast('Estudante removido.');
+    });
+  }
+});
+$('btnPrintList').onclick=function(){
+  var t=turmaById($('manualTurma').value); if(!t) return;
+  printHtml('<h1>'+esc(state.school.nome)+'</h1><h2>Lista de estudantes — '+esc(turmaLabel(t))+'</h2>'+
+    '<table><thead><tr><th>Nº</th><th>Estudante</th><th>Matrícula</th><th>Assinatura</th></tr></thead><tbody>'+
+    t.students.map(function(s,i){ return '<tr><td>'+(i+1)+'</td><td>'+esc(s.nome)+'</td><td>'+esc(s.matricula||'')+'</td><td style="width:35%"></td></tr>'; }).join('')+
+    '</tbody></table>');
+};
+function printHtml(html){
+  $('printArea').innerHTML=html;
+  var root=$('modalRoot');
+  root.innerHTML='<div class="modal-bg"><div class="modal wide"><h3>Prévia para imprimir</h3>'+
+    '<p class="hint">Baixe o arquivo e imprima pelo navegador, ou use o menu do navegador (Imprimir / Ctrl+P) com esta prévia aberta na página publicada.</p>'+
+    '<div class="print-preview">'+html+'</div>'+
+    '<div class="row end" style="margin-top:14px"><button type="button" class="btn" id="mClosePrint">Fechar</button>'+
+    '<button type="button" class="btn primary" id="mDownloadPrint">Baixar arquivo para imprimir</button></div></div></div>';
+  $('mClosePrint').onclick=function(){ root.innerHTML=''; };
+  $('mDownloadPrint').onclick=function(){
+    var doc='<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Frequência</title>'+
+      '<style>body{font-family:system-ui,sans-serif;padding:24px;color:#111}h1{font-size:19px;margin:0 0 2px}'+
+      'h2{font-size:16px;margin:18px 0 6px}table{border-collapse:collapse;width:100%;font-size:13px}'+
+      'th,td{border:1px solid #999;padding:5px 7px;text-align:left}.pf-print-p{color:#166534;font-weight:800}'+
+      '.pf-print-f{color:#b91c1c;font-weight:800}</style></head><body>'+html+'</body></html>';
+    download(new Blob([doc],{type:'text/html;charset=utf-8'}),'frequencia-para-imprimir.html');
+    toast('Arquivo para imprimir baixado ✓');
+  };
+}
+
+/* ---------- chamadas (histórico) ---------- */
+function filteredCalls(fromId,toId,turmaId){
+  var from=$(fromId).value, to=$(toId).value, tid=$(turmaId).value;
+  return state.calls.filter(function(c){
+    if(from && c.data<from) return false;
+    if(to && c.data>to) return false;
+    if(tid && c.turmaId!==tid) return false;
+    return true;
+  }).sort(function(a,b){ return a.data<b.data?1:-1; });
+}
+function renderCalls(){
+  var calls=filteredCalls('callFrom','callTo','callTurma');
+  var pend=pendingCalls().length;
+  $('queueInfo').textContent = pend ? pend+' chamada(s) na fila aguardando envio.' : 'Nenhuma chamada na fila.';
+  var el=$('callList');
+  if(!calls.length){ el.innerHTML='<div class="empty">Nenhuma chamada neste período. As chamadas feitas neste navegador aparecem aqui.</div>'; return; }
+  el.innerHTML=calls.map(function(c){
+    var faltosos=c.registros.filter(function(r){ return r.status==='F'; });
+    var badge=c.statusEnvio==='enviado'
+      ? '<span class="badge ok">enviada à planilha</span>'
+      : '<span class="badge wait">na fila deste aparelho</span>';
+    return '<div class="callcard"><h4>'+esc(c.turmaNome)+' · '+brDate(c.data)+' '+badge+'</h4>'+
+      '<p>Professor: '+esc(c.professor)+(c.componente?' · '+esc(c.componente):'')+
+      ' · '+(c.registros.length-faltosos.length)+' presentes, '+faltosos.length+' faltoso(s)</p>'+
+      (c.obs?'<p>Obs.: '+esc(c.obs)+'</p>':'')+
+      (faltosos.length?'<p><b>Faltosos:</b> '+faltosos.map(function(r){ return esc(r.nome); }).join('; ')+'</p>':'<p>Sem faltosos.</p>')+
+      '<div class="row" style="margin-top:8px">'+
+      '<button type="button" class="btn small" data-detail-call="'+c.id+'">Ver lista completa</button>'+
+      (c.statusEnvio!=='enviado'?'<button type="button" class="btn small" data-resend-call="'+c.id+'">Enviar agora</button>':'')+
+      '<button type="button" class="btn small danger" data-del-call="'+c.id+'">Excluir</button></div>'+
+      '<div id="detail-'+c.id+'" class="hidden" style="margin-top:10px"><table><thead><tr><th class="c">Nº</th><th>Estudante</th><th class="c">Status</th></tr></thead><tbody>'+
+      c.registros.map(function(r,i){ return '<tr><td class="c">'+(i+1)+'</td><td>'+esc(r.nome)+'</td><td class="c"><b style="color:'+(r.status==='F'?'var(--red)':'var(--green)')+'">'+r.status+'</b></td></tr>'; }).join('')+
+      '</tbody></table></div></div>';
+  }).join('');
+}
+['callFrom','callTo','callTurma'].forEach(function(id){ $(id).addEventListener('change',renderCalls); });
+$('callList').addEventListener('click',function(e){
+  var det=e.target.closest('[data-detail-call]'), res=e.target.closest('[data-resend-call]'), del=e.target.closest('[data-del-call]');
+  if(det){ $('detail-'+det.getAttribute('data-detail-call')).classList.toggle('hidden'); }
+  if(res){
+    var c=state.calls.filter(function(x){ return x.id===res.getAttribute('data-resend-call'); })[0]; if(!c) return;
+    res.disabled=true; res.textContent='Enviando…';
+    trySendCall(c).then(function(){ toast('Chamada enviada ✓'); renderCalls(); renderQueueNotice(); })
+      .catch(function(){ toast('Não foi possível enviar. Confira internet e o endereço /exec.'); renderCalls(); });
+  }
+  if(del){
+    var c2=state.calls.filter(function(x){ return x.id===del.getAttribute('data-del-call'); })[0]; if(!c2) return;
+    confirmModal('Excluir chamada?', 'A chamada de '+c2.turmaNome+' em '+brDate(c2.data)+' será apagada deste navegador (a planilha Google não é alterada).',
+      'Excluir', function(){
+        state.calls=state.calls.filter(function(x){ return x.id!==c2.id; });
+        save(); renderCalls(); renderQueueNotice(); toast('Chamada excluída.');
+      });
+  }
+});
+$('btnRetryQueue').onclick=function(){
+  var pend=pendingCalls();
+  if(!pend.length){ toast('Nenhuma chamada na fila.'); return; }
+  if(!(state.config.execUrl||'').trim()){ toast('Configure primeiro o endereço /exec na aba Planilha Google.'); return; }
+  var btn=this; btn.disabled=true; btn.textContent='Enviando fila…';
+  var chain=Promise.resolve(), ok=0;
+  pend.forEach(function(c){ chain=chain.then(function(){ return trySendCall(c).then(function(){ ok++; }); }); });
+  chain.then(function(){ toast(ok+' chamada(s) enviada(s) ✓'); })
+    .catch(function(){ toast('Envio interrompido: confira a conexão.'); })
+    .then(function(){ btn.disabled=false; btn.textContent='Enviar fila pendente agora'; renderCalls(); renderQueueNotice(); });
+};
+
+/* ---------- relatórios ---------- */
+function reportData(){
+  var calls=filteredCalls('repFrom','repTo','repTurma')
+    .sort(function(a,b){ return a.data<b.data?-1:1; });
+  var perStudent={}, perTurma={};
+  calls.forEach(function(c){
+    if(!perTurma[c.turmaNome]) perTurma[c.turmaNome]={chamadas:0,presentes:0,faltas:0};
+    perTurma[c.turmaNome].chamadas++;
+    c.registros.forEach(function(r){
+      var k=c.turmaNome+'|'+norm(r.nome);
+      if(!perStudent[k]) perStudent[k]={nome:r.nome,turma:c.turmaNome,presencas:0,faltas:0};
+      if(r.status==='F'){ perStudent[k].faltas++; perTurma[c.turmaNome].faltas++; }
+      else { perStudent[k].presencas++; perTurma[c.turmaNome].presentes++; }
+    });
+  });
+  return {calls:calls, students:Object.values(perStudent), turmas:perTurma};
+}
+function renderReport(){
+  var d=reportData(), el=$('repArea');
+  if(!d.calls.length){ el.innerHTML='<div class="empty">Nenhuma chamada no período selecionado.</div>'; return; }
+  var turmaRows=Object.keys(d.turmas).sort().map(function(name){
+    var t=d.turmas[name], total=t.presentes+t.faltas;
+    return '<tr><td><b>'+esc(name)+'</b></td><td class="c">'+t.chamadas+'</td><td class="c">'+t.presentes+'</td>'+
+      '<td class="c">'+t.faltas+'</td><td class="c">'+(total?Math.round(t.presentes/total*100):100)+'%</td></tr>';
+  }).join('');
+  var stu=d.students.slice().sort(function(a,b){ return b.faltas-a.faltas || a.nome.localeCompare(b.nome,'pt-BR'); });
+  var stuRows=stu.map(function(s){
+    var total=s.presencas+s.faltas;
+    return '<tr><td>'+esc(s.nome)+'</td><td>'+esc(s.turma)+'</td><td class="c">'+s.presencas+'</td>'+
+      '<td class="c"><b'+(s.faltas?' style="color:var(--red)"':'')+'>'+s.faltas+'</b></td>'+
+      '<td class="c">'+(total?Math.round(s.presencas/total*100):100)+'%</td></tr>';
+  }).join('');
+  el.innerHTML='<h3>Resumo por turma</h3><table><thead><tr><th>Turma</th><th class="c">Cham.</th><th class="c">Pres.</th><th class="c">Faltas</th><th class="c">Freq.</th></tr></thead><tbody>'+turmaRows+'</tbody></table>'+
+    '<h3>Faltas por estudante (maiores primeiro)</h3><table><thead><tr><th>Estudante</th><th>Turma</th><th class="c">Pres.</th><th class="c">Faltas</th><th class="c">Freq.</th></tr></thead><tbody>'+stuRows+'</tbody></table>';
+}
+['repFrom','repTo','repTurma'].forEach(function(id){ $(id).addEventListener('change',renderReport); });
+function download(blob, filename){
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=filename;
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },800);
+}
+$('btnRepCsv').onclick=function(){
+  var d=reportData();
+  if(!d.calls.length){ toast('Nenhuma chamada no período.'); return; }
+  var lines=['Escola;Data;Turma;Estudante;Status;Professor;Componente;Observações'];
+  d.calls.forEach(function(c){
+    c.registros.forEach(function(r){
+      lines.push([state.school.nome,brDate(c.data),c.turmaNome,r.nome,r.status,c.professor,c.componente||'',(c.obs||'').replace(/;/g,',')]
+        .map(function(v){ return '"'+String(v).replace(/"/g,'""')+'"'; }).join(';'));
+    });
+  });
+  download(new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}),'frequencia-'+todayISO()+'.csv');
+  toast('CSV exportado ✓');
+};
+function matrixByTurma(calls){
+  var byTurma={};
+  calls.forEach(function(c){
+    if(!byTurma[c.turmaNome]) byTurma[c.turmaNome]={dates:[],students:{},order:[]};
+    var g=byTurma[c.turmaNome];
+    if(g.dates.indexOf(c.data)<0) g.dates.push(c.data);
+    c.registros.forEach(function(r){
+      if(!g.students[r.nome]){ g.students[r.nome]={}; g.order.push(r.nome); }
+      g.students[r.nome][c.data]=r.status;
+    });
+  });
+  Object.values(byTurma).forEach(function(g){
+    g.dates.sort(); g.order.sort(function(a,b){ return a.localeCompare(b,'pt-BR'); });
+  });
+  return byTurma;
+}
+$('btnRepPdf').onclick=function(){
+  var d=reportData();
+  if(!d.calls.length){ toast('Nenhuma chamada no período.'); return; }
+  if(!window.jspdf || !window.jspdf.jsPDF){ toast('Biblioteca de PDF não carregou (sem internet?). Use Imprimir relatório.'); return; }
+  var doc=new window.jspdf.jsPDF({orientation:'landscape'});
+  var byTurma=matrixByTurma(d.calls), first=true;
+  Object.keys(byTurma).sort().forEach(function(turmaNome){
+    var g=byTurma[turmaNome];
+    if(!first) doc.addPage('a4','landscape'); first=false;
+    doc.setFontSize(14); doc.text(state.school.nome,14,14);
+    doc.setFontSize(12); doc.text('Frequência — '+turmaNome,14,21);
+    doc.autoTable({
+      startY:26,
+      head:[['Estudante'].concat(g.dates.map(brDate)).concat(['Faltas'])],
+      body:g.order.map(function(nome){
+        var cells=g.dates.map(function(dt){ return g.students[nome][dt]||'—'; });
+        var faltas=cells.filter(function(x){ return x==='F'; }).length;
+        return [nome].concat(cells).concat([String(faltas)]);
+      }),
+      styles:{fontSize:9,halign:'center'},
+      columnStyles:{0:{halign:'left'}},
+      didParseCell:function(data){
+        if(data.section==='body' && data.column.index>0){
+          if(data.cell.raw==='F'){ data.cell.styles.textColor=[185,28,28]; data.cell.styles.fillColor=[253,227,227]; data.cell.styles.fontStyle='bold'; }
+          if(data.cell.raw==='P'){ data.cell.styles.textColor=[22,101,52]; }
+        }
+      }
+    });
+  });
+  doc.save('frequencia-'+todayISO()+'.pdf');
+  toast('PDF exportado ✓');
+};
+$('btnRepPrint').onclick=function(){
+  var d=reportData();
+  if(!d.calls.length){ toast('Nenhuma chamada no período.'); return; }
+  var byTurma=matrixByTurma(d.calls);
+  var html='<h1>'+esc(state.school.nome)+'</h1>';
+  Object.keys(byTurma).sort().forEach(function(turmaNome){
+    var g=byTurma[turmaNome];
+    html+='<h2>Frequência — '+esc(turmaNome)+'</h2><table><thead><tr><th>Estudante</th>'+
+      g.dates.map(function(dt){ return '<th>'+brDate(dt)+'</th>'; }).join('')+'<th>Faltas</th></tr></thead><tbody>'+
+      g.order.map(function(nome){
+        var cells=g.dates.map(function(dt){ return g.students[nome][dt]||'—'; });
+        return '<tr><td>'+esc(nome)+'</td>'+cells.map(function(x){
+          return '<td class="'+(x==='F'?'pf-print-f':'pf-print-p')+'">'+x+'</td>'; }).join('')+
+          '<td>'+cells.filter(function(x){ return x==='F'; }).length+'</td></tr>';
+      }).join('')+'</tbody></table>';
+  });
+  printHtml(html);
+};
+
+/* ---------- Google ---------- */
+$('btnCopyCode').onclick=function(){
+  var code=$('appsCode').value;
+  function done(){ toast('Código copiado ✓ Cole no Apps Script da planilha.'); }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(code).then(done).catch(function(){ $('appsCode').select(); document.execCommand('copy'); done(); });
+  } else { $('appsCode').select(); document.execCommand('copy'); done(); }
+};
+$('btnSaveExec').onclick=function(){
+  var url=$('execUrl').value.trim();
+  if(url && url.indexOf('script.google.com')<0){
+    $('execStatus').innerHTML='<div class="notice warn">Este endereço não parece ser do Apps Script. O correto termina em <code>/exec</code> e começa com <code>https://script.google.com/macros/s/</code>. Salvei mesmo assim — confira no passo a passo.</div>';
+  } else {
+    $('execStatus').innerHTML='<div class="notice ok">✅ Endereço salvo neste navegador. Teste a conexão e depois exporte a aplicação configurada (aba Backup).</div>';
+  }
+  state.config.execUrl=url; save(); renderQueueNotice();
+};
+$('btnTestExec').onclick=function(){
+  var url=$('execUrl').value.trim();
+  if(!url){ $('execStatus').innerHTML='<div class="notice err">Cole primeiro o endereço que termina em <code>/exec</code>.</div>'; return; }
+  state.config.execUrl=url; save();
+  var btn=this; btn.disabled=true; btn.textContent='Testando…';
+  postToSheet({action:'teste'}).then(function(){
+    $('execStatus').innerHTML='<div class="notice ok">✅ <b>Conexão enviada.</b> Para confirmar de vez, faça uma chamada de teste e veja se as linhas aparecem na aba <b>Frequência</b> da planilha.</div>';
+  }).catch(function(){
+    $('execStatus').innerHTML='<div class="notice err"><b>Não consegui alcançar o endereço.</b> Confira a internet e se a implantação está como “Qualquer pessoa”.</div>';
+  }).then(function(){ btn.disabled=false; btn.textContent='Testar conexão'; });
+};
+
+/* ---------- backup / exportar app ---------- */
+$('btnBackup').onclick=function(){
+  download(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),'backup-chamada-virtual-'+todayISO()+'.json');
+  toast('Backup baixado ✓');
+};
+$('fileRestore').addEventListener('change',function(){
+  var file=this.files && this.files[0]; if(!file) return;
+  file.text().then(function(text){
+    var data=JSON.parse(text);
+    if(!data || !Array.isArray(data.turmas)) throw new Error('formato');
+    confirmModal('Restaurar backup?', 'Os dados atuais deste navegador serão substituídos pelo conteúdo do backup.', 'Restaurar', function(){
+      state=data; if(!state.config) state.config={execUrl:'',sheetUrl:SHEET_URL};
+      if(!state.calls) state.calls=[];
+      save(); renderCoord(); renderTeacher();
+      $('backupStatus').innerHTML='<div class="notice ok">✅ Backup restaurado.</div>';
+      toast('Backup restaurado ✓');
+    });
+  }).catch(function(){
+    $('backupStatus').innerHTML='<div class="notice err"><b>Arquivo de backup inválido.</b> Selecione o JSON gerado por esta aplicação.</div>';
+  });
+  this.value='';
+});
+$('btnExportApp').onclick=function(){
+  var embedded=JSON.parse(JSON.stringify(state));
+  embedded.calls=[]; // professores começam sem histórico local
+  var html='<!doctype html>\n'+document.documentElement.outerHTML;
+  var inject='<scr'+'ipt>window.__PRECONFIG__='+JSON.stringify(embedded).replace(/</g,'\\u003c')+';</scr'+'ipt>';
+  html=html.replace('</head>', inject+'</head>');
+  download(new Blob([html],{type:'text/html;charset=utf-8'}),'lista-de-chamada-virtual-configurada.html');
+  $('backupStatus').innerHTML='<div class="notice ok">✅ <b>Aplicação configurada exportada</b> com '+state.turmas.length+' turma(s), '+
+    state.turmas.reduce(function(a,t){ return a+t.students.length; },0)+' estudante(s)'+
+    ((state.config.execUrl||'').trim()?' e o endereço da planilha':' — <b>atenção: o endereço /exec ainda não foi configurado</b>')+
+    '. Renomeie para <code>index.html</code>, publique e envie o link aos professores.</div>';
+  toast('Aplicação configurada exportada ✓');
+};
+$('btnClearAll').onclick=function(){
+  confirmModal('Apagar tudo?', 'Turmas, estudantes, chamadas e configurações deste navegador serão apagados. Faça um backup antes se precisar.', 'Apagar tudo', function(){
+    state=defaultState(); save(); marks={}; turmaSel=null;
+    renderCoord(); renderTeacher();
+    $('backupStatus').innerHTML='<div class="notice ok">Tudo apagado. Turmas iniciais recriadas, sem estudantes.</div>';
+    toast('Aplicação reiniciada.');
+  });
+};
+
+/* ---------- início ---------- */
+$('inpData').value=todayISO();
+renderTeacher();
+if(unlocked) renderCoord();
+// Tenta enviar a fila pendente ao abrir, se houver endereço configurado.
+if((state.config.execUrl||'').trim() && pendingCalls().length && navigator.onLine){
+  var chain=Promise.resolve();
+  pendingCalls().forEach(function(c){ chain=chain.then(function(){ return trySendCall(c); }); });
+  chain.then(function(){ renderQueueNotice(); }).catch(function(){});
+}
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1142 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Diário de Classe</title>
+<style>
+:root{
+  --bg:#eef2f0; --surface:#ffffff; --surface2:#f4f7f5; --ink:#17231d; --muted:#5b6b62;
+  --line:#d7e0da; --brand:#0d5c46; --brand2:#0a4636; --brand-soft:#e2f0ea;
+  --amber:#b45309; --amber-soft:#fef3c7; --red:#b42318; --red-soft:#fee4e2;
+  --green:#067647; --green-soft:#d3f8df; --blue:#175cd3; --blue-soft:#e0eaff;
+  --gray-soft:#eaecf0; --shadow:0 10px 30px rgba(16,42,32,.12); --radius:14px;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#101613;--surface:#1a221e;--surface2:#212b26;--ink:#edf3ef;--muted:#a7b5ac;--line:#33413a;
+  --brand:#2f9e78;--brand2:#57bd97;--brand-soft:#17362b;--amber:#fdb022;--amber-soft:#3a2c07;
+  --red:#f97066;--red-soft:#3d1712;--green:#32d583;--green-soft:#0c2e1e;--blue:#84adff;--blue-soft:#16294d;
+  --gray-soft:#2a332e;--shadow:0 10px 30px rgba(0,0,0,.4)}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:40px}
+a{color:var(--brand)}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px 48px}
+.topbar{background:var(--brand2);color:#fff}
+.topbar-in{max-width:1240px;margin:0 auto;padding:18px 16px 14px;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between}
+.topbar h1{font-size:clamp(1.25rem,3vw,1.7rem);line-height:1.15;margin:0;font-weight:750;letter-spacing:-.01em}
+.topbar .sub{opacity:.92;margin-top:4px;font-size:.98rem}
+.savepill{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:7px 12px;font-size:.86rem;max-width:100%}
+.savepill b{font-weight:700}
+.compbar{background:var(--surface);border-bottom:1px solid var(--line)}
+.compbar-in{max-width:1240px;margin:0 auto;padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.compbar .grow{flex:1 1 240px;max-width:420px}
+nav.tabs{position:sticky;top:0;z-index:30;background:var(--surface);border-bottom:1px solid var(--line);box-shadow:0 2px 10px rgba(16,42,32,.06)}
+.tabs-in{max-width:1240px;margin:0 auto;padding:8px 12px;display:flex;flex-wrap:wrap;gap:6px}
+.tab{border:1px solid transparent;background:transparent;border-radius:999px;padding:8px 14px;font-weight:650;color:var(--muted);min-height:40px}
+.tab:hover{background:var(--surface2);color:var(--ink)}
+.tab[aria-selected="true"]{background:var(--brand);color:#fff}
+main{padding-top:20px}
+h2{font-size:1.35rem;margin:0 0 6px;letter-spacing:-.01em}
+h3{font-size:1.05rem;margin:0 0 8px}
+.lead{color:var(--muted);margin:0 0 16px;max-width:75ch}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:0 1px 3px rgba(16,42,32,.05)}
+.grid{display:grid;gap:14px}
+.stats{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:16px 0}
+.stat .num{font-size:2rem;font-weight:800;line-height:1.05}
+.stat .lab{color:var(--muted);font-weight:650;margin-top:2px}
+.stat .hint{color:var(--muted);font-size:.86rem;margin-top:4px}
+.cols2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:0 0 14px}
+.toolbar .grow{flex:1 1 220px}
+label.fl{display:block;font-size:.86rem;font-weight:700;color:var(--muted);margin-bottom:4px}
+input[type="text"],input[type="search"],input[type="number"],input[type="date"],input[type="tel"],select,textarea{
+  width:100%;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 11px;min-height:42px}
+textarea{min-height:120px;resize:vertical;line-height:1.5}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line);background:var(--surface);
+  border-radius:10px;padding:9px 15px;font-weight:700;text-decoration:none}
+.btn:hover{background:var(--surface2)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.primary:hover{background:var(--brand2)}
+.btn.danger{background:var(--red-soft);border-color:transparent;color:var(--red)}
+.btn.small{min-height:36px;padding:6px 11px;font-size:.9rem;border-radius:8px}
+.btnrow{display:flex;flex-wrap:wrap;gap:9px}
+.tablewrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:.94rem}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;white-space:nowrap}
+thead th{background:var(--surface2);font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);position:sticky;top:0;z-index:2}
+tbody tr:hover{background:var(--surface2)}
+td.nome,th.nome{white-space:normal;min-width:210px}
+.nomebtn{background:none;border:0;padding:4px 0;text-align:left;font-weight:700;color:var(--ink);min-height:36px}
+.nomebtn:hover{color:var(--brand);text-decoration:underline}
+.sub2{color:var(--muted);font-size:.84rem;font-weight:400}
+.badge{display:inline-block;border-radius:999px;padding:3px 10px;font-size:.78rem;font-weight:800;letter-spacing:.02em;white-space:nowrap}
+.b-curso{background:var(--blue-soft);color:var(--blue)}
+.b-aprovado{background:var(--green-soft);color:var(--green)}
+.b-evadido{background:var(--gray-soft);color:var(--muted)}
+.b-reprovado{background:var(--red-soft);color:var(--red)}
+.b-falta-alta{background:var(--red-soft);color:var(--red)}
+.b-falta-media{background:var(--amber-soft);color:var(--amber)}
+.bar{height:10px;background:var(--gray-soft);border-radius:999px;overflow:hidden;min-width:90px}
+.bar>i{display:block;height:100%;background:var(--brand);border-radius:999px}
+.sitrow{display:grid;grid-template-columns:110px 1fr 44px;gap:10px;align-items:center;padding:7px 0}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:0 0 12px;color:var(--muted);font-size:.92rem}
+.chip{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;font-weight:800;border:1px solid var(--line)}
+.cellbtn{width:42px;height:42px;border-radius:9px;border:1px solid var(--line);font-weight:800;background:var(--surface)}
+.cellbtn.P{background:var(--green-soft);color:var(--green);border-color:transparent}
+.cellbtn.F{background:var(--red-soft);color:var(--red);border-color:transparent}
+.cellbtn.X{background:var(--gray-soft);color:var(--muted);border-color:transparent}
+.cellbtn.vazio{border-style:dashed;color:var(--muted)}
+td.cel,th.cel{text-align:center;padding:5px 4px}
+.notainput{width:64px;text-align:center;padding:7px 4px!important;min-height:40px}
+.dateinput{width:150px;padding:7px 8px!important;min-height:40px}
+.sitselect{width:138px;padding:7px 8px;min-height:40px}
+.final{font-size:1.12rem;font-weight:800}
+.falta60{color:var(--amber);font-weight:700;font-size:.86rem}
+.ok60{color:var(--green);font-weight:700;font-size:.86rem}
+.planos{display:grid;gap:14px}
+.plano-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:6px}
+.modnum{background:var(--brand);color:#fff;border-radius:9px;padding:4px 11px;font-weight:800}
+.hab{border-top:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:1fr auto;gap:12px}
+.hab p{margin:0;white-space:pre-wrap;max-width:95ch}
+.hab .acts{display:flex;flex-direction:column;gap:6px}
+.empty{border:1.5px dashed var(--line);border-radius:12px;padding:22px 18px;color:var(--muted);text-align:center;background:var(--surface)}
+.empty .btnrow{justify-content:center;margin-top:12px}
+.notice{background:var(--amber-soft);border:1px solid var(--amber);border-radius:12px;padding:13px 15px;margin:14px 0}
+.notice p{margin:0}
+.muted{color:var(--muted)} .small{font-size:.88rem}
+.listline{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.listline:last-child{border-bottom:0}
+.steps{display:grid;gap:12px;margin:14px 0}
+.step{display:flex;gap:14px;align-items:flex-start;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:14px 16px;flex-wrap:wrap}
+.step .n{flex:0 0 auto;width:34px;height:34px;border-radius:50%;background:var(--brand);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}
+.step.feito .n{background:var(--green)}
+.step .txt{flex:1 1 240px}
+.step .txt b{display:block}
+.step .txt span{color:var(--muted);font-size:.92rem}
+footer{color:var(--muted);font-size:.88rem;margin-top:26px;border-top:1px solid var(--line);padding-top:14px}
+.overlay{position:fixed;inset:0;background:rgba(10,20,15,.55);z-index:60;display:flex;align-items:flex-start;justify-content:center;padding:18px 12px;overflow-y:auto}
+.sheet{background:var(--surface);border-radius:16px;box-shadow:var(--shadow);width:100%;max-width:640px;padding:22px;margin:auto 0}
+.sheet.wide{max-width:860px}
+.sheet h2{margin-bottom:12px}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.formgrid .full{grid-column:1/-1}
+.sheet .btnrow{margin-top:18px;justify-content:flex-end}
+.err{color:var(--red);font-weight:700;min-height:1.4em;margin:8px 0 0}
+.ficha-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:14px 0}
+.ficha-grid .item{background:var(--surface2);border-radius:10px;padding:10px 12px}
+.ficha-grid .k{font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:800}
+.ficha-grid .v{font-weight:700;margin-top:2px;overflow-wrap:anywhere}
+.months{display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:7px;margin:8px 0 16px}
+.month{border:1px solid var(--line);border-radius:10px;padding:7px 4px;text-align:center}
+.month .m{font-size:.72rem;font-weight:800;color:var(--muted);text-transform:uppercase}
+.month .v{font-size:1.15rem;font-weight:800}
+.month.P{background:var(--green-soft)} .month.F{background:var(--red-soft)} .month.X{background:var(--gray-soft)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  background:var(--ink);color:var(--bg);border-radius:999px;padding:11px 18px;font-weight:700;z-index:80;box-shadow:var(--shadow);max-width:92vw;text-align:center}
+#printArea{display:none}
+.printpreview{border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto;background:#fff;color:#000}
+.printpreview h1{font-size:1.2rem;margin:0 0 4px}
+.printpreview h2{font-size:1.05rem;margin:16px 0 6px}
+.printpreview table{font-size:.85rem}
+.printpreview th,.printpreview td{border:1px solid #999;padding:4px 6px;white-space:normal;color:#000}
+.printpreview thead th{background:#eee;color:#000;position:static}
+@media (max-width:640px){
+  .wrap{padding:0 10px 40px}.card{padding:14px}.formgrid{grid-template-columns:1fr}
+  .tab{padding:8px 11px;font-size:.94rem} td.nome,th.nome{min-width:170px}
+  .hab{grid-template-columns:1fr}.hab .acts{flex-direction:row}
+  .compbar .grow{max-width:none}
+}
+@media print{
+  body{background:#fff;color:#000;padding:0}
+  .topbar,.compbar,nav.tabs,main,footer,.overlay,.toast{display:none!important}
+  #printArea{display:block;font-size:11pt}
+  #printArea h1{font-size:16pt;margin:0 0 4px}
+  #printArea h2{font-size:13pt;margin:16px 0 6px}
+  #printArea table{font-size:9.5pt}
+  #printArea th,#printArea td{border:1px solid #999;padding:4px 6px;white-space:normal}
+  #printArea thead th{background:#eee;color:#000;position:static}
+  #printArea .cab{margin-bottom:12px}
+  #printArea .assin{margin-top:36px;display:flex;gap:40px}
+  #printArea .assin div{border-top:1px solid #000;padding-top:4px;min-width:240px}
+  @page{margin:14mm}
+}
+</style>
+</head>
+<body>
+<header class="topbar"><div class="topbar-in">
+  <div><h1 id="hdrUnidade">Diário de classe</h1><div class="sub" id="hdrSub"></div></div>
+  <div class="savepill" id="savePill" role="status">Salvamento automático neste navegador</div>
+</div></header>
+<div class="compbar"><div class="compbar-in" id="compBar"></div></div>
+<nav class="tabs" aria-label="Seções do diário"><div class="tabs-in" id="tabs" role="tablist"></div></nav>
+<div class="wrap"><main id="app" tabindex="-1"></main>
+<footer id="rodape"></footer></div>
+<div id="modalRoot"></div>
+<div id="toastRoot" aria-live="polite"></div>
+<section id="printArea" aria-hidden="true"></section>
+
+<script>
+"use strict";
+/* Aplicação em branco: nenhum dado pré-carregado.
+   Chave nova de localStorage para não carregar dados de versões anteriores. */
+var CHAVE = "diario-escolar-em-branco-v2";
+var MESES = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+var MESES_CURTOS = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
+var SITUACOES = ["EM CURSO","APROVADO","REPROVADO","EVADIDO"];
+var ROMANOS = ["I","II","III","IV","V","VI","VII"];
+var ABAS = [["resumo","Resumo"],["estudantes","Estudantes"],["frequencia","Frequência"],["notas","Notas"],["planos","Planos de estudo"],["exportar","Exportar e imprimir"]];
+var SUGESTOES_COMPONENTES = ["Artes","Biologia","Ciências","Educação Física","Filosofia","Física","Geografia","História","Língua Inglesa","Língua Portuguesa","Matemática","Química","Sociologia"];
+
+function planosEmBranco(){
+  var p=[]; for(var m=1;m<=7;m++) p.push({modulo:m,habilidades:[]}); return p;
+}
+function estadoInicial(){
+  return {
+    config:{unidade:"",anoLetivo:"",nivel:"",professor:""},
+    componentes:[],
+    componenteAtualId:null
+  };
+}
+function normalizarEstado(s){
+  if(!s||!s.config||!Array.isArray(s.componentes)) return null;
+  function txt(v){ return typeof v==="string"?v:(v==null?"":String(v)); }
+  function idSeguro(v,prefixo,i){
+    return (typeof v==="string"&&/^[A-Za-z0-9_-]{1,64}$/.test(v))?v:(prefixo+"restaurado"+i+"_"+Date.now());
+  }
+  function dataSegura(v){
+    return (typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v))?v:null;
+  }
+  function notaSegura(v,max){
+    var n=Number(v);
+    return (v==null||v===""||isNaN(n)||n<0||n>max)?null:n;
+  }
+  s.config={unidade:txt(s.config.unidade),anoLetivo:txt(s.config.anoLetivo),
+    nivel:txt(s.config.nivel),professor:txt(s.config.professor)};
+  s.componentes=s.componentes.map(function(c,ci){
+    c=(c&&typeof c==="object")?c:{};
+    var comp={id:idSeguro(c.id,"c",ci),nome:txt(c.nome)||"Componente sem nome",
+      estudantes:[],planos:planosEmBranco()};
+    if(Array.isArray(c.planos)){
+      c.planos.forEach(function(p){
+        if(p&&p.modulo>=1&&p.modulo<=7&&Array.isArray(p.habilidades))
+          comp.planos[p.modulo-1].habilidades=p.habilidades.map(txt);
+      });
+    }
+    if(Array.isArray(c.estudantes)){
+      comp.estudantes=c.estudantes.map(function(e,ei){
+        e=(e&&typeof e==="object")?e:{};
+        var freq=Array.isArray(e.frequencia)?e.frequencia:[];
+        var notas=Array.isArray(e.notasModulos)?e.notasModulos:[];
+        return {
+          id:idSeguro(e.id,"e",ei),
+          numero:(Number(e.numero)>0?Math.floor(Number(e.numero)):ei+1),
+          nome:txt(e.nome),dataNascimento:dataSegura(e.dataNascimento),
+          matricula:txt(e.matricula),simade:txt(e.simade),telefone:txt(e.telefone),
+          dataMatricula:dataSegura(e.dataMatricula),
+          situacao:SITUACOES.indexOf(e.situacao)>=0?e.situacao:"EM CURSO",
+          frequencia:[0,1,2,3,4,5,6,7,8,9,10,11].map(function(i){
+            return ["P","F","X"].indexOf(freq[i])>=0?freq[i]:"";
+          }),
+          notasModulos:[0,1,2,3,4,5,6].map(function(i){ return notaSegura(notas[i],40); }),
+          notaAvaliacaoFinal:notaSegura(e.notaAvaliacaoFinal,60),
+          dataAvaliacaoFinal:dataSegura(e.dataAvaliacaoFinal)
+        };
+      });
+    }
+    return comp;
+  });
+  if(!s.componentes.some(function(c){return c.id===s.componenteAtualId;}))
+    s.componenteAtualId=s.componentes.length?s.componentes[0].id:null;
+  return s;
+}
+var salvamentoOk=true;
+function carregar(){
+  try{
+    var bruto=localStorage.getItem(CHAVE);
+    if(bruto){ var s=normalizarEstado(JSON.parse(bruto)); if(s) return s; }
+  }catch(e){ salvamentoOk=false; }
+  return estadoInicial();
+}
+var estado=carregar();
+var ui={aba:"resumo",buscaEst:"",filtroEst:"TODAS",ordemEst:"numero",
+  buscaFreq:"",filtroFreq:"TODAS",buscaNotas:"",filtroNotas:"TODAS",buscaPlano:""};
+var confirmarAcao=null;
+
+function compAtual(){
+  for(var i=0;i<estado.componentes.length;i++)
+    if(estado.componentes[i].id===estado.componenteAtualId) return estado.componentes[i];
+  return null;
+}
+function estudantes(){ var c=compAtual(); return c?c.estudantes:[]; }
+function planos(){ var c=compAtual(); return c?c.planos:planosEmBranco(); }
+function nomeComponente(){ var c=compAtual(); return c?c.nome:""; }
+function configPreenchida(){
+  var c=estado.config;
+  return !!(c.unidade.trim()&&c.professor.trim()&&String(c.anoLetivo).trim()&&c.nivel.trim());
+}
+function salvar(avisar){
+  try{
+    localStorage.setItem(CHAVE,JSON.stringify(estado));
+    salvamentoOk=true;
+    var agora=new Date();
+    var hh=("0"+agora.getHours()).slice(-2)+":"+("0"+agora.getMinutes()).slice(-2)+":"+("0"+agora.getSeconds()).slice(-2);
+    document.getElementById("savePill").innerHTML="<b>Salvo automaticamente</b> neste navegador às "+hh;
+  }catch(e){
+    salvamentoOk=false;
+    document.getElementById("savePill").textContent="Atenção: este navegador não permitiu salvar. Exporte um CSV ou backup.";
+  }
+  if(avisar) toast(avisar);
+}
+function toast(msg){
+  var r=document.getElementById("toastRoot");
+  r.innerHTML='<div class="toast" role="status"></div>';
+  r.firstChild.textContent=msg;
+  setTimeout(function(){ r.innerHTML=""; },3400);
+}
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+function fmtData(iso){
+  if(!iso) return "—";
+  var p=String(iso).split("-"); if(p.length!==3) return esc(iso);
+  return esc(p[2])+"/"+esc(p[1])+"/"+esc(p[0]);
+}
+function idade(iso){
+  if(!iso) return null;
+  var p=iso.split("-"),hoje=new Date();
+  var anos=hoje.getFullYear()-Number(p[0]);
+  var m=hoje.getMonth()+1-Number(p[1]);
+  if(m<0||(m===0&&hoje.getDate()<Number(p[2]))) anos--;
+  return anos;
+}
+function fmtNota(n){
+  if(n==null||n==="") return "—";
+  var v=Math.round(Number(n)*100)/100;
+  return String(v).replace(".",",");
+}
+function faltas(e){ return e.frequencia.filter(function(x){return x==="F";}).length; }
+function presencas(e){ return e.frequencia.filter(function(x){return x==="P";}).length; }
+function notaFinal(e){
+  var s=0;
+  e.notasModulos.forEach(function(n){ if(n!=null) s+=Number(n)||0; });
+  if(e.notaAvaliacaoFinal!=null) s+=Number(e.notaAvaliacaoFinal)||0;
+  return Math.round(s*100)/100;
+}
+function badgeSituacao(s){
+  var cls=s==="APROVADO"?"b-aprovado":s==="EVADIDO"?"b-evadido":s==="REPROVADO"?"b-reprovado":"b-curso";
+  return '<span class="badge '+cls+'">'+esc(s)+'</span>';
+}
+function badgeFaltas(n){
+  if(n>=6) return '<span class="badge b-falta-alta">'+n+' faltas</span>';
+  if(n>=4) return '<span class="badge b-falta-media">'+n+' faltas</span>';
+  return String(n);
+}
+function porId(id){
+  var es=estudantes();
+  for(var i=0;i<es.length;i++) if(es[i].id===id) return es[i];
+  return null;
+}
+function normalizar(s){ return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase(); }
+function filtrar(lista,busca,filtro){
+  var b=normalizar(busca), bd=b.replace(/\D/g,"");
+  return lista.filter(function(e){
+    if(filtro!=="TODAS"&&e.situacao!==filtro) return false;
+    if(!b) return true;
+    if(normalizar(e.nome).indexOf(b)>=0) return true;
+    if(normalizar(e.matricula).indexOf(b)>=0) return true;
+    if(normalizar(e.simade).indexOf(b)>=0) return true;
+    if(bd&&String(e.telefone||"").replace(/\D/g,"").indexOf(bd)>=0) return true;
+    return false;
+  });
+}
+function opcoesSituacao(sel,todas){
+  var h=todas?'<option value="TODAS"'+(sel==="TODAS"?" selected":"")+'>Todas as situações</option>':"";
+  SITUACOES.forEach(function(s){ h+='<option value="'+s+'"'+(sel===s?" selected":"")+'>'+s+'</option>'; });
+  return h;
+}
+function slug(s){
+  return normalizar(s).replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")||"diario";
+}
+function formatarTelefone(v){
+  var d=String(v||"").replace(/\D/g,"").slice(0,11);
+  if(d.length<=2) return d?"("+d:"";
+  if(d.length<=6) return "("+d.slice(0,2)+") "+d.slice(2);
+  if(d.length<=10) return "("+d.slice(0,2)+") "+d.slice(2,6)+"-"+d.slice(6);
+  return "("+d.slice(0,2)+") "+d.slice(2,7)+"-"+d.slice(7);
+}
+function cabecalho(){
+  var c=estado.config, comp=compAtual();
+  document.getElementById("hdrUnidade").textContent=c.unidade.trim()||"Diário de classe";
+  var partes=[];
+  if(comp) partes.push(comp.nome);
+  if(c.nivel.trim()) partes.push(c.nivel);
+  if(String(c.anoLetivo).trim()) partes.push("Ano letivo de "+c.anoLetivo);
+  if(c.professor.trim()) partes.push("Prof. "+c.professor);
+  document.getElementById("hdrSub").textContent=partes.length?partes.join(" • "):
+    "Comece preenchendo as configurações e cadastrando um componente curricular.";
+  document.getElementById("rodape").innerHTML=
+    (comp?"Diário de <b>"+esc(comp.nome)+"</b>"+(c.unidade.trim()?" — "+esc(c.unidade):"")+
+      (String(c.anoLetivo).trim()?", ano letivo de "+esc(c.anoLetivo):"")+". ":"Diário de classe. ")+
+    "As alterações ficam salvas automaticamente <b>neste navegador, neste aparelho</b>; use a aba “Exportar e imprimir” para baixar CSV ou uma cópia de segurança.";
+  var cb=document.getElementById("compBar");
+  if(!estado.componentes.length){
+    cb.innerHTML='<div class="grow"><label class="fl">Componente curricular</label>'+
+      '<div class="muted" style="padding:9px 0">Nenhum componente cadastrado ainda.</div></div>'+
+      '<button class="btn primary" data-action="novo-componente">+ Cadastrar componente curricular</button>'+
+      '<button class="btn" data-action="editar-config">Configurações</button>';
+  }else{
+    cb.innerHTML='<div class="grow"><label class="fl" for="selComponente">Componente curricular atual</label>'+
+      '<select id="selComponente">'+estado.componentes.map(function(x){
+        return '<option value="'+esc(x.id)+'"'+(comp&&x.id===comp.id?" selected":"")+'>'+esc(x.nome)+' ('+x.estudantes.length+(x.estudantes.length===1?" estudante":" estudantes")+')</option>';
+      }).join("")+'</select></div>'+
+      '<button class="btn primary" data-action="novo-componente">+ Novo componente</button>'+
+      '<button class="btn" data-action="editar-componente">Editar componente</button>'+
+      '<button class="btn danger" data-action="excluir-componente">Excluir componente</button>'+
+      '<button class="btn" data-action="editar-config">Configurações</button>';
+  }
+  document.getElementById("tabs").innerHTML=ABAS.map(function(a){
+    return '<button type="button" class="tab" role="tab" data-aba="'+a[0]+'" aria-selected="'+(ui.aba===a[0])+'">'+a[1]+'</button>';
+  }).join("");
+}
+function semComponente(titulo){
+  return '<h2>'+esc(titulo)+'</h2><div class="empty"><p><b>Nenhum componente curricular cadastrado.</b></p>'+
+    '<p>Cadastre um componente (por exemplo, Matemática, Língua Portuguesa ou Biologia) para começar a lançar estudantes, frequência, notas e planos de estudo.</p>'+
+    '<div class="btnrow"><button class="btn primary" data-action="novo-componente">+ Cadastrar componente curricular</button>'+
+    '<button class="btn" data-action="editar-config">Preencher configurações</button></div></div>';
+}
+function semEstudantes(texto){
+  return '<div class="empty"><p><b>Nenhum estudante cadastrado em '+esc(nomeComponente())+' ainda.</b></p><p>'+esc(texto)+'</p>'+
+    '<div class="btnrow"><button class="btn primary" data-action="novo-estudante">+ Cadastrar estudante</button></div></div>';
+}
+
+/* ---------- RESUMO ---------- */
+function viewResumo(){
+  var c=estado.config, comp=compAtual(), es=estudantes();
+  var cont={}; SITUACOES.forEach(function(s){cont[s]=0;});
+  var totF=0,totP=0;
+  es.forEach(function(e){ cont[e.situacao]=(cont[e.situacao]||0)+1; totF+=faltas(e); totP+=presencas(e); });
+  var pctPres=(totP+totF)>0?Math.round(totP/(totP+totF)*100):0;
+  var emCurso=es.filter(function(e){return e.situacao==="EM CURSO";})
+    .sort(function(a,b){return notaFinal(b)-notaFinal(a);}).slice(0,6);
+  var muitasFaltas=es.filter(function(e){return faltas(e)>=4&&e.situacao!=="APROVADO";})
+    .sort(function(a,b){return faltas(b)-faltas(a);}).slice(0,8);
+  var h="";
+  if(!configPreenchida()||!comp||!es.length){
+    h+='<h2>Bem-vindo ao diário de classe</h2>'+
+       '<p class="lead">A aplicação começa em branco. Siga os três passos abaixo; tudo o que você cadastrar fica salvo automaticamente neste navegador.</p>';
+    h+='<div class="steps">';
+    h+=passo(1,configPreenchida(),"Preencha as configurações gerais",
+      configPreenchida()?(c.unidade+" • "+c.nivel+" • "+c.anoLetivo+" • Prof. "+c.professor)
+        :"Unidade escolar, ano letivo, nível de ensino e nome do professor. Valem para todos os componentes.",
+      '<button class="btn'+(configPreenchida()?"":" primary")+'" data-action="editar-config">'+(configPreenchida()?"Editar configurações":"Preencher configurações")+'</button>');
+    h+=passo(2,!!comp,"Cadastre o componente curricular",
+      comp?("Componente atual: "+comp.nome+(estado.componentes.length>1?" ("+estado.componentes.length+" componentes cadastrados)":""))
+        :"Matemática, Língua Portuguesa, Biologia… Você pode cadastrar vários componentes no mesmo arquivo, cada um com seus estudantes, frequência, notas e planos.",
+      '<button class="btn'+(comp?"":" primary")+'" data-action="novo-componente">+ Cadastrar componente</button>');
+    h+=passo(3,es.length>0,"Cadastre os estudantes",
+      es.length?(es.length+(es.length===1?" estudante cadastrado":" estudantes cadastrados")+" em "+nomeComponente()+".")
+        :(comp?"Nome, data de nascimento, matrícula, nº SIMADE, telefone de contato, data de matrícula e situação."
+              :"Depois de criar o componente, cadastre os estudantes dele."),
+      comp?'<button class="btn'+(es.length?"":" primary")+'" data-action="novo-estudante">+ Cadastrar estudante</button>':"");
+    h+='</div>';
+    if(!comp) return h;
+  }else{
+    h+='<h2>Resumo — '+esc(comp.nome)+'</h2><p class="lead">'+esc(c.unidade)+' • '+esc(c.nivel)+
+       ', ano letivo de '+esc(c.anoLetivo)+'. Professor(a): '+esc(c.professor)+'.</p>';
+  }
+  h+='<div class="btnrow"><button class="btn primary" data-action="novo-estudante">+ Cadastrar estudante</button>'+
+     '<button class="btn" data-aba-ir="frequencia">Registrar frequência</button>'+
+     '<button class="btn" data-aba-ir="notas">Lançar notas</button>'+
+     '<button class="btn" data-action="editar-config">Configurações</button></div>';
+  h+='<div class="grid stats">'+
+    stat(es.length,"Estudantes em "+esc(comp.nome),"")+
+    stat(cont["EM CURSO"],"Em curso","ainda cursando o componente")+
+    stat(cont["APROVADO"],"Aprovados","")+
+    stat(cont["EVADIDO"],"Evadidos","")+
+    (cont["REPROVADO"]?stat(cont["REPROVADO"],"Reprovados",""):"")+
+    stat(totF,"Faltas no ano",es.length?pctPres+"% de presença nos meses registrados":"")+
+    '</div>';
+  h+='<div class="grid cols2">';
+  h+='<section class="card"><h3>Situação dos estudantes</h3>';
+  if(!es.length) h+='<p class="muted">Nenhum estudante cadastrado ainda.</p>';
+  SITUACOES.forEach(function(s){
+    if(!cont[s]&&s==="REPROVADO") return;
+    var pct=es.length?Math.round(cont[s]/es.length*100):0;
+    h+='<div class="sitrow"><span>'+badgeSituacao(s)+'</span><span class="bar"><i style="width:'+pct+'%"></i></span><b>'+cont[s]+'</b></div>';
+  });
+  h+='<p class="muted small">Toque num nome em qualquer lista para abrir a ficha completa do estudante.</p></section>';
+  h+='<section class="card"><h3>Em curso, mais perto dos 60 pontos</h3>';
+  if(!emCurso.length) h+='<p class="muted">Nenhum estudante em curso.</p>';
+  emCurso.forEach(function(e){
+    var nf=notaFinal(e);
+    h+='<div class="listline"><button class="nomebtn" data-action="ficha" data-id="'+e.id+'">'+esc(e.nome)+'</button>'+
+       '<span class="final">'+fmtNota(nf)+'</span>'+
+       (nf>=60?'<span class="ok60">atingiu 60</span>':'<span class="falta60">faltam '+fmtNota(60-nf)+'</span>')+'</div>';
+  });
+  h+='</section>';
+  h+='<section class="card"><h3>Atenção às faltas</h3>';
+  if(!muitasFaltas.length) h+='<p class="muted">Nenhum estudante com 4 ou mais faltas.</p>';
+  muitasFaltas.forEach(function(e){
+    h+='<div class="listline"><button class="nomebtn" data-action="ficha" data-id="'+e.id+'">'+esc(e.nome)+'</button>'+
+       badgeSituacao(e.situacao)+badgeFaltas(faltas(e))+'</div>';
+  });
+  h+='<p class="muted small">Destaque a partir de 4 faltas; em vermelho, 6 ou mais.</p></section>';
+  h+='<section class="card"><h3>Componentes neste diário</h3>';
+  estado.componentes.forEach(function(x){
+    h+='<div class="listline"><span><b>'+esc(x.nome)+'</b> <span class="muted small">'+x.estudantes.length+
+       (x.estudantes.length===1?" estudante":" estudantes")+'</span></span>'+
+       (x.id===comp.id?'<span class="badge b-curso">atual</span>'
+         :'<button class="btn small" data-action="trocar-componente" data-id="'+x.id+'">Abrir</button>')+'</div>';
+  });
+  h+='<div class="btnrow" style="margin-top:12px"><button class="btn" data-action="novo-componente">+ Novo componente</button>'+
+     '<button class="btn" data-aba-ir="exportar">Exportar e imprimir</button></div></section>';
+  h+='</div>';
+  return h;
+  function stat(n,lab,hint){ return '<div class="card stat"><div class="num">'+n+'</div><div class="lab">'+lab+'</div>'+(hint?'<div class="hint">'+hint+'</div>':"")+'</div>'; }
+  function passo(n,feito,titulo,texto,botao){
+    return '<div class="step'+(feito?" feito":"")+'"><div class="n">'+(feito?"✓":n)+'</div>'+
+      '<div class="txt"><b>'+titulo+'</b><span>'+esc(texto)+'</span></div>'+(botao||"")+'</div>';
+  }
+}
+
+/* ---------- ESTUDANTES ---------- */
+function viewEstudantes(){
+  if(!compAtual()) return semComponente("Estudantes");
+  var todos=estudantes();
+  var h='<h2>Estudantes — '+esc(nomeComponente())+'</h2><p class="lead">'+todos.length+
+        ' cadastrados neste componente. Toque no nome para ver a ficha com frequência e notas.</p>';
+  h+='<div class="toolbar"><div class="grow"><label class="fl" for="buscaEst">Buscar por nome, matrícula, SIMADE ou telefone</label>'+
+     '<input type="search" id="buscaEst" data-ui="buscaEst" value="'+esc(ui.buscaEst)+'" placeholder="Ex.: Maria, SIMADE ou telefone"></div>'+
+     '<div><label class="fl" for="filtroEst">Situação</label><select id="filtroEst" data-ui="filtroEst">'+opcoesSituacao(ui.filtroEst,true)+'</select></div>'+
+     '<div><label class="fl" for="ordemEst">Ordenar por</label><select id="ordemEst" data-ui="ordemEst">'+
+     '<option value="numero"'+(ui.ordemEst==="numero"?" selected":"")+'>Nº de cadastro</option>'+
+     '<option value="nome"'+(ui.ordemEst==="nome"?" selected":"")+'>Nome (A–Z)</option>'+
+     '<option value="matricula-data"'+(ui.ordemEst==="matricula-data"?" selected":"")+'>Data de matrícula</option></select></div>'+
+     '<button class="btn primary" data-action="novo-estudante">+ Cadastrar estudante</button></div>';
+  if(!todos.length) return h+semEstudantes("Cadastre o primeiro estudante com nome, matrícula, nº SIMADE e telefone de contato.");
+  var lista=filtrar(todos.slice(),ui.buscaEst,ui.filtroEst);
+  if(ui.ordemEst==="nome") lista.sort(function(a,b){return a.nome.localeCompare(b.nome,"pt-BR");});
+  else if(ui.ordemEst==="matricula-data") lista.sort(function(a,b){return String(a.dataMatricula||"9999").localeCompare(String(b.dataMatricula||"9999"));});
+  else lista.sort(function(a,b){return a.numero-b.numero;});
+  if(!lista.length) return h+'<div class="empty">Nenhum estudante encontrado com essa busca/filtro.</div>';
+  h+='<div class="tablewrap"><table><thead><tr><th>Nº</th><th class="nome">Nome</th><th>Nascimento</th><th>Matrícula</th><th>Nº SIMADE</th><th>Telefone</th><th>Data da matrícula</th><th>Situação</th><th>Faltas</th><th>Nota final</th><th>Ações</th></tr></thead><tbody>';
+  lista.forEach(function(e){
+    var idd=idade(e.dataNascimento);
+    h+='<tr><td>'+e.numero+'</td><td class="nome"><button class="nomebtn" data-action="ficha" data-id="'+e.id+'">'+esc(e.nome)+'</button></td>'+
+      '<td>'+fmtData(e.dataNascimento)+(idd!=null?' <span class="sub2">('+idd+' anos)</span>':"")+'</td>'+
+      '<td>'+esc(e.matricula||"—")+'</td><td>'+esc(e.simade||"—")+'</td><td>'+esc(e.telefone||"—")+'</td>'+
+      '<td>'+fmtData(e.dataMatricula)+'</td>'+
+      '<td>'+badgeSituacao(e.situacao)+'</td><td>'+badgeFaltas(faltas(e))+'</td>'+
+      '<td class="final">'+fmtNota(notaFinal(e))+'</td>'+
+      '<td><div class="btnrow"><button class="btn small" data-action="editar-estudante" data-id="'+e.id+'">Editar</button>'+
+      '<button class="btn small danger" data-action="excluir-estudante" data-id="'+e.id+'">Excluir</button></div></td></tr>';
+  });
+  h+='</tbody></table></div><p class="muted small">Mostrando '+lista.length+' de '+todos.length+' estudantes de '+esc(nomeComponente())+'.</p>';
+  return h;
+}
+
+/* ---------- FREQUÊNCIA ---------- */
+function viewFrequencia(){
+  if(!compAtual()) return semComponente("Frequência");
+  var todos=estudantes();
+  var h='<h2>Frequência mensal — '+esc(nomeComponente())+'</h2><p class="lead">Clique numa célula para alternar: <b>P → F → X → vazio</b>. O total de faltas é calculado sozinho.</p>';
+  h+='<div class="legend"><span><span class="chip" style="background:var(--green-soft);color:var(--green)">P</span> Presente no mês</span>'+
+     '<span><span class="chip" style="background:var(--red-soft);color:var(--red)">F</span> Falta no mês</span>'+
+     '<span><span class="chip" style="background:var(--gray-soft);color:var(--muted)">X</span> Não se aplica / sem registro (antes da matrícula ou após concluir)</span>'+
+     '<span>4–5 faltas em amarelo; 6 ou mais em vermelho.</span></div>';
+  h+='<div class="toolbar"><div class="grow"><label class="fl" for="buscaFreq">Buscar por nome, matrícula, SIMADE ou telefone</label>'+
+     '<input type="search" id="buscaFreq" data-ui="buscaFreq" value="'+esc(ui.buscaFreq)+'" placeholder="Buscar estudante"></div>'+
+     '<div><label class="fl" for="filtroFreq">Situação</label><select id="filtroFreq" data-ui="filtroFreq">'+opcoesSituacao(ui.filtroFreq,true)+'</select></div>'+
+     '<button class="btn" data-action="imprimir" data-tipo="frequencia">Imprimir lista de frequência</button></div>';
+  if(!todos.length) return h+semEstudantes("Depois de cadastrar os estudantes, lance a frequência mês a mês aqui.");
+  var lista=filtrar(todos.slice().sort(function(a,b){return a.numero-b.numero;}),ui.buscaFreq,ui.filtroFreq);
+  if(!lista.length) return h+'<div class="empty">Nenhum estudante encontrado com essa busca/filtro.</div>';
+  h+='<div class="tablewrap"><table><thead><tr><th>Nº</th><th class="nome">Nome</th>';
+  MESES_CURTOS.forEach(function(m,i){ h+='<th class="cel" title="'+MESES[i]+'">'+m+'</th>'; });
+  h+='<th class="cel">Presenças</th><th class="cel">Total de faltas</th></tr></thead><tbody>';
+  lista.forEach(function(e){
+    h+='<tr><td>'+e.numero+'</td><td class="nome"><button class="nomebtn" data-action="ficha" data-id="'+e.id+'">'+esc(e.nome)+'</button>'+
+       '<div class="sub2">Matrícula '+esc(e.matricula||"—")+(e.simade?' • SIMADE '+esc(e.simade):"")+' • '+esc(e.situacao)+'</div></td>';
+    e.frequencia.forEach(function(v,i){
+      h+='<td class="cel"><button type="button" class="cellbtn '+(v||"vazio")+'" data-action="freq" data-id="'+e.id+'" data-mes="'+i+'" '+
+         'aria-label="'+esc(e.nome)+', '+MESES[i]+': '+(v==="P"?"presente":v==="F"?"falta":v==="X"?"não se aplica":"vazio")+'. Clique para alternar.">'+(v||"·")+'</button></td>';
+    });
+    h+='<td class="cel">'+presencas(e)+'</td><td class="cel">'+badgeFaltas(faltas(e))+'</td></tr>';
+  });
+  h+='</tbody><tfoot><tr><th></th><th class="nome">Presentes / faltas no mês</th>';
+  for(var i=0;i<12;i++){
+    var p=0,f=0;
+    todos.forEach(function(e){ if(e.frequencia[i]==="P")p++; if(e.frequencia[i]==="F")f++; });
+    h+='<th class="cel" title="'+MESES[i]+'">'+p+'P · '+f+'F</th>';
+  }
+  var totF=0,totP=0; todos.forEach(function(e){totF+=faltas(e);totP+=presencas(e);});
+  h+='<th class="cel">'+totP+'</th><th class="cel">'+totF+'</th></tr></tfoot></table></div>';
+  h+='<p class="muted small">Mostrando '+lista.length+' de '+todos.length+' estudantes. Os totais do rodapé consideram todos os cadastrados em '+esc(nomeComponente())+'.</p>';
+  return h;
+}
+
+/* ---------- NOTAS ---------- */
+function viewNotas(){
+  if(!compAtual()) return semComponente("Notas");
+  var todos=estudantes();
+  var h='<h2>Notas — '+esc(nomeComponente())+'</h2><p class="lead">Nota do plano de estudos de cada módulo — <b>qualquer valor de 0 a 40 pontos</b>, incluindo decimais (ex.: 7,5; 23; 39,5) — mais a avaliação final. '+
+        'A <b>nota final é a soma</b>, e a coluna ao lado mostra quanto falta para 60.</p>';
+  h+='<div class="toolbar"><div class="grow"><label class="fl" for="buscaNotas">Buscar por nome, matrícula, SIMADE ou telefone</label>'+
+     '<input type="search" id="buscaNotas" data-ui="buscaNotas" value="'+esc(ui.buscaNotas)+'" placeholder="Buscar estudante"></div>'+
+     '<div><label class="fl" for="filtroNotas">Situação</label><select id="filtroNotas" data-ui="filtroNotas">'+opcoesSituacao(ui.filtroNotas,true)+'</select></div>'+
+     '<button class="btn" data-action="imprimir" data-tipo="notas">Imprimir lista de notas</button></div>';
+  if(!todos.length) return h+semEstudantes("Depois de cadastrar os estudantes, lance as notas dos Módulos I a VII e da avaliação final aqui.");
+  var lista=filtrar(todos.slice().sort(function(a,b){return a.numero-b.numero;}),ui.buscaNotas,ui.filtroNotas);
+  if(!lista.length) return h+'<div class="empty">Nenhum estudante encontrado com essa busca/filtro.</div>';
+  h+='<div class="tablewrap"><table><thead><tr><th>Nº</th><th class="nome">Nome</th>';
+  ROMANOS.forEach(function(r){ h+='<th class="cel">Mód. '+r+'<div class="sub2" style="text-transform:none;letter-spacing:0">0 a 40</div></th>'; });
+  h+='<th class="cel">Aval. final</th><th class="cel">Nota final</th><th>Para 60</th><th>Data da aval. final</th><th>Situação</th></tr></thead><tbody>';
+  lista.forEach(function(e){
+    var nf=notaFinal(e);
+    h+='<tr><td>'+e.numero+'</td><td class="nome"><button class="nomebtn" data-action="ficha" data-id="'+e.id+'">'+esc(e.nome)+'</button>'+
+       '<div class="sub2">Matrícula '+esc(e.matricula||"—")+(e.simade?' • SIMADE '+esc(e.simade):"")+'</div></td>';
+    e.notasModulos.forEach(function(n,i){
+      h+='<td class="cel"><input class="notainput" type="number" inputmode="decimal" min="0" max="40" step="any" placeholder="—" '+
+         'value="'+(n==null?"":n)+'" data-nota-modulo="'+i+'" data-id="'+e.id+'" aria-label="Nota do Módulo '+ROMANOS[i]+' de '+esc(e.nome)+'"></td>';
+    });
+    h+='<td class="cel"><input class="notainput" type="number" inputmode="decimal" min="0" max="60" step="0.5" placeholder="—" '+
+       'value="'+(e.notaAvaliacaoFinal==null?"":e.notaAvaliacaoFinal)+'" data-nota-final="1" data-id="'+e.id+'" aria-label="Nota da avaliação final de '+esc(e.nome)+'"></td>';
+    h+='<td class="cel final">'+fmtNota(nf)+'</td><td>'+
+       (nf>=60?'<span class="ok60">atingiu 60</span>':(e.situacao==="EM CURSO"?'<span class="falta60">faltam '+fmtNota(60-nf)+'</span>':'<span class="muted">faltam '+fmtNota(60-nf)+'</span>'))+'</td>';
+    h+='<td><input class="dateinput" type="date" value="'+esc(e.dataAvaliacaoFinal||"")+'" data-data-final="1" data-id="'+e.id+'" aria-label="Data da avaliação final de '+esc(e.nome)+'"></td>';
+    h+='<td><select class="sitselect" data-situacao="1" data-id="'+e.id+'" aria-label="Situação de '+esc(e.nome)+'">'+opcoesSituacao(e.situacao,false)+'</select></td></tr>';
+  });
+  h+='</tbody></table></div>';
+  h+='<p class="muted small">Campo vazio = módulo ainda não feito. Notas de módulo: qualquer valor de 0 a 40 pontos, incluindo decimais; avaliação final de 0 a 60. '+
+     'Mostrando '+lista.length+' de '+todos.length+' estudantes de '+esc(nomeComponente())+'.</p>';
+  return h;
+}
+
+/* ---------- PLANOS DE ESTUDO ---------- */
+function viewPlanos(){
+  if(!compAtual()) return semComponente("Planos de estudo");
+  var busca=normalizar(ui.buscaPlano);
+  var h='<h2>Planos de estudo — '+esc(nomeComponente())+'</h2><p class="lead">Habilidades de cada módulo, dos Módulos 1 a 7. '+
+        'Os planos começam em branco e são independentes por componente: adicione, edite ou remova habilidades conforme o seu planejamento.</p>';
+  h+='<div class="toolbar"><div class="grow"><label class="fl" for="buscaPlano">Buscar habilidade ou código (ex.: EM13MAT507)</label>'+
+     '<input type="search" id="buscaPlano" data-ui="buscaPlano" value="'+esc(ui.buscaPlano)+'" placeholder="Buscar nos planos"></div>'+
+     '<button class="btn" data-action="imprimir" data-tipo="planos">Imprimir planos de estudo</button></div>';
+  h+='<div class="planos">';
+  planos().forEach(function(p){
+    var habs=p.habilidades.map(function(txt,i){return {txt:txt,i:i};})
+      .filter(function(x){ return !busca||normalizar(x.txt).indexOf(busca)>=0; });
+    if(busca&&!habs.length) return;
+    h+='<section class="card"><div class="plano-head"><h3 style="margin:0"><span class="modnum">Módulo '+p.modulo+'</span> '+
+       '<span class="muted small">'+p.habilidades.length+(p.habilidades.length===1?" habilidade/registro":" habilidades/registros")+'</span></h3>'+
+       '<button class="btn small primary" data-action="nova-habilidade" data-modulo="'+p.modulo+'">+ Adicionar habilidade</button></div>';
+    if(!p.habilidades.length){
+      h+='<div class="empty">Plano em branco. Toque em “Adicionar habilidade” para informar o plano deste módulo.</div>';
+    }else if(!habs.length){
+      h+='<p class="muted">Nenhuma habilidade deste módulo corresponde à busca.</p>';
+    }else{
+      habs.forEach(function(x){
+        h+='<div class="hab"><p>'+esc(x.txt)+'</p><div class="acts">'+
+           '<button class="btn small" data-action="editar-habilidade" data-modulo="'+p.modulo+'" data-indice="'+x.i+'">Editar</button>'+
+           '<button class="btn small danger" data-action="excluir-habilidade" data-modulo="'+p.modulo+'" data-indice="'+x.i+'">Remover</button></div></div>';
+      });
+    }
+    h+='</section>';
+  });
+  h+='</div>';
+  return h;
+}
+
+/* ---------- EXPORTAR ---------- */
+function viewExportar(){
+  var comp=compAtual();
+  var h='<h2>Exportar e imprimir</h2><p class="lead">Baixe planilhas CSV (abrem no Excel), imprima as listas ou guarde uma cópia de segurança de todo o diário.'+
+        (comp?' As exportações abaixo são do componente <b>'+esc(comp.nome)+'</b>, exceto a cópia de segurança, que guarda todos os componentes.':'')+'</p>';
+  h+='<div class="notice"><p><b>Onde os dados ficam:</b> salvos automaticamente neste navegador, neste aparelho. '+
+     'Se trocar de navegador ou limpar os dados dele, o diário volta a ficar em branco — por isso baixe de tempos em tempos um CSV ou a cópia de segurança abaixo.</p></div>';
+  if(!comp){
+    h+='<div class="empty"><p><b>Nenhum componente cadastrado.</b></p><p>Cadastre um componente para exportar e imprimir as listas dele.</p>'+
+       '<div class="btnrow"><button class="btn primary" data-action="novo-componente">+ Cadastrar componente curricular</button></div></div>';
+  }else{
+    h+='<div class="grid cols2">';
+    h+='<section class="card"><h3>Planilhas CSV (Excel) — '+esc(comp.nome)+'</h3><div class="btnrow">'+
+       '<button class="btn primary" data-action="csv" data-tipo="estudantes">CSV de estudantes</button>'+
+       '<button class="btn primary" data-action="csv" data-tipo="frequencia">CSV de frequência</button>'+
+       '<button class="btn primary" data-action="csv" data-tipo="notas">CSV de notas</button></div>'+
+       '<p class="muted small">Separador “;” e acentos preservados, no padrão do Excel em português. Incluem nº SIMADE e telefone.</p></section>';
+    h+='<section class="card"><h3>Imprimir — '+esc(comp.nome)+'</h3><div class="btnrow">'+
+       '<button class="btn" data-action="imprimir" data-tipo="frequencia">Lista de frequência</button>'+
+       '<button class="btn" data-action="imprimir" data-tipo="notas">Lista de notas</button>'+
+       '<button class="btn" data-action="imprimir" data-tipo="estudantes">Lista de estudantes</button>'+
+       '<button class="btn" data-action="imprimir" data-tipo="planos">Planos de estudo</button></div>'+
+       '<p class="muted small">Abre a prévia do documento; com ela aberta, pressione Ctrl+P para imprimir ou salvar em PDF.</p></section>';
+    h+='</div>';
+  }
+  h+='<div class="grid cols2" style="margin-top:14px">';
+  h+='<section class="card"><h3>Cópia de segurança (todos os componentes)</h3><div class="btnrow">'+
+     '<button class="btn" data-action="backup">Baixar cópia de segurança (JSON)</button>'+
+     '<label class="btn" for="importarBackup" style="cursor:pointer">Restaurar de uma cópia…</label>'+
+     '<input type="file" id="importarBackup" accept=".json,application/json" hidden></div>'+
+     '<p class="muted small">A cópia guarda configurações, todos os componentes, estudantes (com SIMADE e telefone), frequência, notas e planos. Restaurar substitui os dados atuais.</p></section>';
+  h+='<section class="card"><h3>Começar do zero</h3>'+
+     '<p class="muted">Apaga <b>todos</b> os dados deste diário neste navegador — configurações, componentes, estudantes, frequência, notas e planos — e volta à tela inicial em branco. Baixe uma cópia de segurança antes, se quiser guardar o que já cadastrou.</p>'+
+     '<button class="btn danger" data-action="limpar-tudo">Limpar todos os dados e começar do zero</button></section>';
+  h+='</div>';
+  return h;
+}
+
+function render(){
+  cabecalho();
+  var app=document.getElementById("app");
+  var foco=document.activeElement;
+  var focoId=foco&&foco.id?foco.id:null,selIni=null,selFim=null;
+  if(focoId&&typeof foco.selectionStart==="number"){ selIni=foco.selectionStart; selFim=foco.selectionEnd; }
+  app.innerHTML=ui.aba==="resumo"?viewResumo()
+    :ui.aba==="estudantes"?viewEstudantes()
+    :ui.aba==="frequencia"?viewFrequencia()
+    :ui.aba==="notas"?viewNotas()
+    :ui.aba==="planos"?viewPlanos()
+    :viewExportar();
+  if(focoId){
+    var novo=document.getElementById(focoId);
+    if(novo){ novo.focus(); if(selIni!=null&&novo.setSelectionRange){ try{novo.setSelectionRange(selIni,selFim);}catch(e){} } }
+  }
+}
+
+/* ---------- MODAIS ---------- */
+function abrirModal(html,largo){
+  document.getElementById("modalRoot").innerHTML=
+    '<div class="overlay" data-action="fechar-fundo"><div class="sheet'+(largo?" wide":"")+'" role="dialog" aria-modal="true">'+html+'</div></div>';
+  var primeiro=document.querySelector(".sheet input,.sheet textarea,.sheet select,.sheet button");
+  if(primeiro) primeiro.focus();
+}
+function fecharModal(){ document.getElementById("modalRoot").innerHTML=""; confirmarAcao=null; }
+function confirmar(titulo,texto,rotulo,acao){
+  confirmarAcao=acao;
+  abrirModal('<h2>'+esc(titulo)+'</h2><p>'+esc(texto)+'</p><div class="btnrow">'+
+    '<button class="btn" data-action="fechar">Cancelar</button>'+
+    '<button class="btn danger" data-action="confirmar-sim">'+esc(rotulo)+'</button></div>');
+}
+function modalConfig(){
+  var c=estado.config;
+  abrirModal('<h2>Configurações gerais do diário</h2>'+
+    '<p class="muted small">Valem para todos os componentes curriculares.</p><form id="formConfig"><div class="formgrid">'+
+    '<div class="full"><label class="fl" for="cfgUnidade">Unidade escolar</label><input type="text" id="cfgUnidade" value="'+esc(c.unidade)+'" placeholder="Nome da unidade escolar"></div>'+
+    '<div><label class="fl" for="cfgAno">Ano letivo</label><input type="number" id="cfgAno" min="2000" max="2100" value="'+esc(c.anoLetivo)+'" placeholder="Ex.: 2026"></div>'+
+    '<div><label class="fl" for="cfgNivel">Nível de ensino</label><select id="cfgNivel">'+
+      '<option value=""'+(c.nivel===""?" selected":"")+'>Selecione…</option>'+
+      '<option'+(c.nivel==="Ensino Médio"?" selected":"")+'>Ensino Médio</option>'+
+      '<option'+(c.nivel==="Ensino Fundamental"?" selected":"")+'>Ensino Fundamental</option>'+
+      '<option'+(c.nivel==="Ensino Fundamental e Médio"?" selected":"")+'>Ensino Fundamental e Médio</option></select></div>'+
+    '<div class="full"><label class="fl" for="cfgProfessor">Professor(a)</label><input type="text" id="cfgProfessor" value="'+esc(c.professor)+'" placeholder="Nome do professor"></div>'+
+    '</div><div class="btnrow"><button type="button" class="btn" data-action="fechar">Cancelar</button>'+
+    '<button type="submit" class="btn primary">Salvar configurações</button></div></form>');
+  document.getElementById("formConfig").addEventListener("submit",function(ev){
+    ev.preventDefault();
+    estado.config={unidade:document.getElementById("cfgUnidade").value.trim(),
+      anoLetivo:document.getElementById("cfgAno").value.trim(),
+      nivel:document.getElementById("cfgNivel").value,
+      professor:document.getElementById("cfgProfessor").value.trim()};
+    fecharModal(); salvar("Configurações salvas."); render();
+  });
+}
+function modalComponente(editar){
+  var comp=editar?compAtual():null;
+  abrirModal('<h2>'+(comp?"Editar componente curricular":"Cadastrar componente curricular")+'</h2>'+
+    '<p class="muted small">Nome livre: Matemática, Língua Portuguesa, Biologia ou qualquer outro componente. '+
+    (comp?"Renomear não apaga estudantes, frequência, notas nem planos."
+         :"Cada componente tem seus próprios estudantes, frequência, notas e planos de estudo.")+'</p>'+
+    '<form id="formComponente"><label class="fl" for="compNome">Nome do componente curricular *</label>'+
+    '<input type="text" id="compNome" list="listaComponentes" required value="'+esc(comp?comp.nome:"")+'" placeholder="Ex.: Matemática">'+
+    '<datalist id="listaComponentes">'+SUGESTOES_COMPONENTES.map(function(x){return '<option value="'+x+'">';}).join("")+'</datalist>'+
+    '<p class="err" id="compErro"></p>'+
+    '<div class="btnrow"><button type="button" class="btn" data-action="fechar">Cancelar</button>'+
+    '<button type="submit" class="btn primary">'+(comp?"Salvar alterações":"Cadastrar componente")+'</button></div></form>');
+  document.getElementById("formComponente").addEventListener("submit",function(ev){
+    ev.preventDefault();
+    var nome=document.getElementById("compNome").value.trim();
+    var erro=document.getElementById("compErro");
+    if(!nome){ erro.textContent="Informe o nome do componente curricular."; return; }
+    var dup=estado.componentes.some(function(x){
+      return normalizar(x.nome)===normalizar(nome)&&(!comp||x.id!==comp.id);
+    });
+    if(dup){ erro.textContent="Já existe um componente chamado "+nome+". Use o seletor no topo para abri-lo."; return; }
+    if(comp){
+      comp.nome=nome;
+      fecharModal(); salvar("Componente atualizado para "+nome+"."); render();
+    }else{
+      var novo={id:"c"+Date.now(),nome:nome,estudantes:[],planos:planosEmBranco()};
+      estado.componentes.push(novo);
+      estado.componenteAtualId=novo.id;
+      fecharModal(); salvar("Componente "+nome+" cadastrado. Agora cadastre os estudantes."); render();
+    }
+  });
+}
+function modalEstudante(e){
+  var novo=!e;
+  e=e||{nome:"",dataNascimento:"",matricula:"",simade:"",telefone:"",dataMatricula:"",situacao:"EM CURSO"};
+  abrirModal('<h2>'+(novo?"Cadastrar estudante":"Editar estudante")+' — '+esc(nomeComponente())+'</h2><form id="formEstudante"><div class="formgrid">'+
+    '<div class="full"><label class="fl" for="estNome">Nome completo *</label><input type="text" id="estNome" required value="'+esc(e.nome)+'" placeholder="Nome do estudante"></div>'+
+    '<div><label class="fl" for="estNasc">Data de nascimento</label><input type="date" id="estNasc" value="'+esc(e.dataNascimento||"")+'"></div>'+
+    '<div><label class="fl" for="estMatricula">Nº de matrícula</label><input type="text" id="estMatricula" value="'+esc(e.matricula||"")+'" placeholder="Ex.: 10512"></div>'+
+    '<div><label class="fl" for="estSimade">Nº SIMADE</label><input type="text" id="estSimade" inputmode="numeric" value="'+esc(e.simade||"")+'" placeholder="Número do estudante no SIMADE"></div>'+
+    '<div><label class="fl" for="estTelefone">Telefone de contato</label><input type="tel" id="estTelefone" value="'+esc(e.telefone||"")+'" placeholder="(37) 99999-9999" autocomplete="tel"></div>'+
+    '<div><label class="fl" for="estDataMat">Data da matrícula</label><input type="date" id="estDataMat" value="'+esc(e.dataMatricula||"")+'"></div>'+
+    '<div><label class="fl" for="estSituacao">Situação</label><select id="estSituacao">'+opcoesSituacao(e.situacao,false)+'</select></div>'+
+    '</div><p class="err" id="estErro"></p>'+
+    (novo?'<p class="muted small">Frequência e notas começam em branco; lance nas abas Frequência e Notas. SIMADE e telefone são opcionais.</p>':"")+
+    '<div class="btnrow"><button type="button" class="btn" data-action="fechar">Cancelar</button>'+
+    '<button type="submit" class="btn primary">'+(novo?"Cadastrar":"Salvar alterações")+'</button></div></form>');
+  var tel=document.getElementById("estTelefone");
+  tel.addEventListener("input",function(){
+    var digitos=tel.value.replace(/\D/g,"");
+    if(digitos.length>0&&digitos.length<=11) tel.value=formatarTelefone(tel.value);
+  });
+  document.getElementById("formEstudante").addEventListener("submit",function(ev){
+    ev.preventDefault();
+    var nome=document.getElementById("estNome").value.trim().toUpperCase();
+    var mat=document.getElementById("estMatricula").value.trim();
+    var simade=document.getElementById("estSimade").value.trim();
+    var erro=document.getElementById("estErro");
+    if(!nome){ erro.textContent="Informe o nome do estudante."; return; }
+    if(mat&&mat.toUpperCase()!=="S/N"){
+      var dupMat=estudantes().some(function(x){ return x.matricula===mat&&(novo||x.id!==e.id); });
+      if(dupMat){ erro.textContent="Já existe um estudante com a matrícula "+mat+" neste componente. Confira o número."; return; }
+    }
+    if(simade){
+      var dupSim=estudantes().some(function(x){ return x.simade===simade&&(novo||x.id!==e.id); });
+      if(dupSim){ erro.textContent="Já existe um estudante com o SIMADE "+simade+" neste componente. Confira o número."; return; }
+    }
+    var dados={nome:nome,dataNascimento:document.getElementById("estNasc").value||null,
+      matricula:mat,simade:simade,telefone:document.getElementById("estTelefone").value.trim(),
+      dataMatricula:document.getElementById("estDataMat").value||null,
+      situacao:document.getElementById("estSituacao").value};
+    if(novo){
+      var maxNum=0; estudantes().forEach(function(x){ if(x.numero>maxNum)maxNum=x.numero; });
+      dados.id="e"+Date.now(); dados.numero=maxNum+1;
+      dados.frequencia=["","","","","","","","","","","",""];
+      dados.notasModulos=[null,null,null,null,null,null,null];
+      dados.notaAvaliacaoFinal=null; dados.dataAvaliacaoFinal=null;
+      compAtual().estudantes.push(dados);
+    }else{
+      Object.keys(dados).forEach(function(k){ e[k]=dados[k]; });
+    }
+    fecharModal(); salvar(novo?"Estudante cadastrado em "+nomeComponente()+".":"Dados atualizados."); render();
+  });
+}
+function modalFicha(e){
+  if(!e) return;
+  var nf=notaFinal(e),idd=idade(e.dataNascimento);
+  var h='<div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap">'+
+    '<div><h2 style="margin-bottom:2px">'+esc(e.nome)+'</h2><div class="muted">'+esc(nomeComponente())+' • Nº '+e.numero+
+    ' • Matrícula '+esc(e.matricula||"—")+(e.simade?' • SIMADE '+esc(e.simade):"")+'</div></div>'+
+    badgeSituacao(e.situacao)+'</div>';
+  h+='<div class="ficha-grid">'+
+    item("Data de nascimento",fmtData(e.dataNascimento)+(idd!=null?" ("+idd+" anos)":""))+
+    item("Nº de matrícula",e.matricula||"—")+
+    item("Nº SIMADE",e.simade||"—")+
+    item("Telefone de contato",e.telefone||"—")+
+    item("Data da matrícula",fmtData(e.dataMatricula))+
+    item("Presenças / faltas",presencas(e)+" presenças • "+faltas(e)+" faltas")+
+    item("Nota final",fmtNota(nf)+(nf>=60?" — atingiu 60":" — faltam "+fmtNota(60-nf)+" para 60"))+
+    item("Avaliação final",fmtNota(e.notaAvaliacaoFinal))+
+    item("Data da avaliação final",fmtData(e.dataAvaliacaoFinal))+'</div>';
+  h+='<h3>Frequência mês a mês</h3><div class="months">';
+  e.frequencia.forEach(function(v,i){
+    h+='<div class="month '+v+'"><div class="m">'+MESES_CURTOS[i]+'</div><div class="v">'+(v||"·")+'</div></div>';
+  });
+  h+='</div><p class="muted small">P presente • F falta • X não se aplica/sem registro • · em branco</p>';
+  h+='<h3>Notas por módulo</h3><div class="tablewrap"><table><thead><tr>'+
+     ROMANOS.map(function(r){return '<th class="cel">Mód. '+r+'</th>';}).join("")+
+     '<th class="cel">Aval. final</th><th class="cel">Nota final</th></tr></thead><tbody><tr>'+
+     e.notasModulos.map(function(n){return '<td class="cel">'+fmtNota(n)+'</td>';}).join("")+
+     '<td class="cel">'+fmtNota(e.notaAvaliacaoFinal)+'</td><td class="cel final">'+fmtNota(nf)+'</td></tr></tbody></table></div>';
+  h+='<div class="btnrow"><button class="btn" data-action="editar-estudante" data-id="'+e.id+'">Editar dados</button>'+
+     '<button class="btn" data-action="imprimir-ficha" data-id="'+e.id+'">Imprimir ficha</button>'+
+     '<button class="btn primary" data-action="fechar">Fechar</button></div>';
+  abrirModal(h,true);
+  function item(k,v){ return '<div class="item"><div class="k">'+k+'</div><div class="v">'+esc(v)+'</div></div>'; }
+}
+function modalHabilidade(modulo,indice){
+  var plano=null; planos().forEach(function(p){ if(p.modulo===modulo) plano=p; });
+  var texto=indice==null?"":plano.habilidades[indice];
+  abrirModal('<h2>'+(indice==null?"Adicionar habilidade":"Editar habilidade")+' — '+esc(nomeComponente())+', Módulo '+modulo+'</h2>'+
+    '<form id="formHab"><label class="fl" for="habTexto">Texto da habilidade (com o código da BNCC, se houver)</label>'+
+    '<textarea id="habTexto" required placeholder="Ex.: (EM13MAT000) Descreva a habilidade…">'+esc(texto)+'</textarea>'+
+    '<div class="btnrow"><button type="button" class="btn" data-action="fechar">Cancelar</button>'+
+    '<button type="submit" class="btn primary">Salvar</button></div></form>');
+  document.getElementById("formHab").addEventListener("submit",function(ev){
+    ev.preventDefault();
+    var t=document.getElementById("habTexto").value.trim();
+    if(!t) return;
+    if(indice==null) plano.habilidades.push(t); else plano.habilidades[indice]=t;
+    fecharModal(); salvar("Plano de estudo atualizado."); render();
+  });
+}
+
+/* ---------- CSV / BACKUP ---------- */
+function baixar(nomeArquivo,conteudo,tipo){
+  var blob=new Blob([conteudo],{type:tipo||"text/plain;charset=utf-8"});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement("a"); a.href=url; a.download=nomeArquivo;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); },1500);
+}
+function celCSV(v){
+  var s=v==null?"":String(v);
+  if(/[;"\n]/.test(s)) s='"'+s.replace(/"/g,'""')+'"';
+  return s;
+}
+function gerarCSV(tipo){
+  var comp=compAtual(); if(!comp) return;
+  var es=comp.estudantes.slice().sort(function(a,b){return a.numero-b.numero;});
+  var linhas=[];
+  if(tipo==="estudantes"){
+    linhas.push(["Componente curricular","Nº","Nome","Data de nascimento","Nº matrícula","Nº SIMADE","Telefone de contato","Data da matrícula","Situação","Presenças","Total de faltas","Nota final"]);
+    es.forEach(function(e){ linhas.push([comp.nome,e.numero,e.nome,fmtData(e.dataNascimento),e.matricula,e.simade,e.telefone,fmtData(e.dataMatricula),e.situacao,presencas(e),faltas(e),fmtNota(notaFinal(e))]); });
+  }else if(tipo==="frequencia"){
+    linhas.push(["Componente curricular","Nº","Nome","Nº matrícula","Nº SIMADE","Telefone de contato","Situação"].concat(MESES).concat(["Presenças","Total de faltas"]));
+    es.forEach(function(e){ linhas.push([comp.nome,e.numero,e.nome,e.matricula,e.simade,e.telefone,e.situacao].concat(e.frequencia).concat([presencas(e),faltas(e)])); });
+  }else{
+    linhas.push(["Componente curricular","Nº","Nome","Nº matrícula","Nº SIMADE","Telefone de contato"].concat(ROMANOS.map(function(r){return "Módulo "+r;})).concat(["Avaliação final","Nota final","Falta para 60","Data da avaliação final","Situação"]));
+    es.forEach(function(e){
+      var nf=notaFinal(e);
+      linhas.push([comp.nome,e.numero,e.nome,e.matricula,e.simade,e.telefone]
+        .concat(e.notasModulos.map(function(n){return n==null?"":fmtNota(n);}))
+        .concat([e.notaAvaliacaoFinal==null?"":fmtNota(e.notaAvaliacaoFinal),fmtNota(nf),nf>=60?0:fmtNota(60-nf),fmtData(e.dataAvaliacaoFinal),e.situacao]));
+    });
+  }
+  var csv="\ufeff"+linhas.map(function(l){return l.map(celCSV).join(";");}).join("\r\n");
+  baixar("diario-"+slug(comp.nome)+"-"+tipo+".csv",csv,"text/csv;charset=utf-8");
+  toast("CSV de "+tipo+" de "+comp.nome+" baixado.");
+}
+
+/* ---------- IMPRESSÃO ---------- */
+function cabPrint(titulo){
+  var c=estado.config;
+  var partes=[];
+  if(nomeComponente()) partes.push(nomeComponente());
+  if(c.nivel.trim()) partes.push(c.nivel);
+  if(String(c.anoLetivo).trim()) partes.push("Ano letivo de "+c.anoLetivo);
+  if(c.professor.trim()) partes.push("Professor(a): "+c.professor);
+  return '<div class="cab"><h1>'+esc(titulo)+(nomeComponente()?" — "+esc(nomeComponente()):"")+'</h1>'+
+    (c.unidade.trim()?'<div>'+esc(c.unidade)+'</div>':"")+
+    (partes.length?'<div>'+esc(partes.join(" • "))+'</div>':"")+'</div>';
+}
+function assinPrint(){
+  return '<div class="assin"><div>Local e data</div><div>Assinatura do professor</div></div>';
+}
+function imprimir(tipo,idFicha){
+  var es=estudantes().slice().sort(function(a,b){return a.numero-b.numero;});
+  var h="";
+  if(tipo==="frequencia"){
+    h=cabPrint("Registro de frequência");
+    h+='<table><thead><tr><th>Nº</th><th>Nome</th><th>Nascimento</th><th>Matrícula</th><th>SIMADE</th><th>Data matr.</th>'+
+       MESES_CURTOS.map(function(m){return '<th>'+m+'</th>';}).join("")+'<th>Total de faltas</th></tr></thead><tbody>';
+    es.forEach(function(e){
+      h+='<tr><td>'+e.numero+'</td><td>'+esc(e.nome)+'</td><td>'+fmtData(e.dataNascimento)+'</td><td>'+esc(e.matricula)+'</td><td>'+esc(e.simade)+'</td><td>'+fmtData(e.dataMatricula)+'</td>'+
+         e.frequencia.map(function(v){return '<td style="text-align:center">'+esc(v)+'</td>';}).join("")+
+         '<td style="text-align:center">'+faltas(e)+'</td></tr>';
+    });
+    h+='</tbody></table><p>P presente • F falta • X não se aplica/sem registro</p>'+assinPrint();
+  }else if(tipo==="notas"){
+    h=cabPrint("Registro de avaliações");
+    h+='<table><thead><tr><th>Nº</th><th>Nome</th><th>Matrícula</th><th>SIMADE</th>'+
+       ROMANOS.map(function(r){return '<th>Mód. '+r+'</th>';}).join("")+
+       '<th>Aval. final</th><th>Nota final</th><th>Data aval. final</th><th>Situação</th></tr></thead><tbody>';
+    es.forEach(function(e){
+      h+='<tr><td>'+e.numero+'</td><td>'+esc(e.nome)+'</td><td>'+esc(e.matricula)+'</td><td>'+esc(e.simade)+'</td>'+
+         e.notasModulos.map(function(n){return '<td style="text-align:center">'+fmtNota(n)+'</td>';}).join("")+
+         '<td style="text-align:center">'+fmtNota(e.notaAvaliacaoFinal)+'</td><td style="text-align:center"><b>'+fmtNota(notaFinal(e))+'</b></td>'+
+         '<td>'+fmtData(e.dataAvaliacaoFinal)+'</td><td>'+esc(e.situacao)+'</td></tr>';
+    });
+    h+='</tbody></table>'+assinPrint();
+  }else if(tipo==="estudantes"){
+    h=cabPrint("Lista de estudantes");
+    h+='<table><thead><tr><th>Nº</th><th>Nome</th><th>Nascimento</th><th>Matrícula</th><th>SIMADE</th><th>Telefone</th><th>Data da matrícula</th><th>Situação</th></tr></thead><tbody>';
+    es.forEach(function(e){
+      h+='<tr><td>'+e.numero+'</td><td>'+esc(e.nome)+'</td><td>'+fmtData(e.dataNascimento)+'</td><td>'+esc(e.matricula)+'</td><td>'+esc(e.simade)+'</td><td>'+esc(e.telefone)+'</td><td>'+fmtData(e.dataMatricula)+'</td><td>'+esc(e.situacao)+'</td></tr>';
+    });
+    h+='</tbody></table>'+assinPrint();
+  }else if(tipo==="planos"){
+    h=cabPrint("Planos de estudo");
+    planos().forEach(function(p){
+      h+='<h2>Módulo '+p.modulo+'</h2>';
+      if(!p.habilidades.length) h+='<p><i>Sem texto informado.</i></p>';
+      else h+='<ul>'+p.habilidades.map(function(t){return '<li style="white-space:pre-wrap;margin-bottom:8px">'+esc(t)+'</li>';}).join("")+'</ul>';
+    });
+    h+=assinPrint();
+  }else if(tipo==="ficha"){
+    var e=porId(idFicha); if(!e) return;
+    var nf=notaFinal(e);
+    h=cabPrint("Ficha do estudante");
+    h+='<table><tbody>'+
+      '<tr><th>Nome</th><td colspan="3"><b>'+esc(e.nome)+'</b></td></tr>'+
+      '<tr><th>Componente</th><td>'+esc(nomeComponente())+'</td><th>Nº</th><td>'+e.numero+'</td></tr>'+
+      '<tr><th>Matrícula</th><td>'+esc(e.matricula||"—")+'</td><th>Nº SIMADE</th><td>'+esc(e.simade||"—")+'</td></tr>'+
+      '<tr><th>Telefone</th><td>'+esc(e.telefone||"—")+'</td><th>Nascimento</th><td>'+fmtData(e.dataNascimento)+'</td></tr>'+
+      '<tr><th>Data da matrícula</th><td>'+fmtData(e.dataMatricula)+'</td><th>Situação</th><td>'+esc(e.situacao)+'</td></tr>'+
+      '<tr><th>Presenças / faltas</th><td colspan="3">'+presencas(e)+' / '+faltas(e)+'</td></tr>'+
+      '</tbody></table>';
+    h+='<h2>Frequência</h2><table><thead><tr>'+MESES_CURTOS.map(function(m){return '<th>'+m+'</th>';}).join("")+'</tr></thead>'+
+       '<tbody><tr>'+e.frequencia.map(function(v){return '<td style="text-align:center">'+esc(v||"·")+'</td>';}).join("")+'</tr></tbody></table>';
+    h+='<h2>Notas</h2><table><thead><tr>'+ROMANOS.map(function(r){return '<th>Mód. '+r+'</th>';}).join("")+
+       '<th>Aval. final</th><th>Nota final</th><th>Data aval. final</th></tr></thead><tbody><tr>'+
+       e.notasModulos.map(function(n){return '<td style="text-align:center">'+fmtNota(n)+'</td>';}).join("")+
+       '<td style="text-align:center">'+fmtNota(e.notaAvaliacaoFinal)+'</td><td style="text-align:center"><b>'+fmtNota(nf)+'</b></td><td>'+fmtData(e.dataAvaliacaoFinal)+'</td></tr></tbody></table>';
+    h+='<p>'+(nf>=60?"Atingiu 60 pontos.":"Faltam "+fmtNota(60-nf)+" pontos para 60.")+'</p>'+assinPrint();
+  }
+  document.getElementById("printArea").innerHTML=h;
+  abrirModal('<h2>Prévia de impressão</h2>'+
+    '<p class="muted">Para imprimir ou salvar em PDF, pressione <b>Ctrl+P</b> (no Mac, <b>Cmd+P</b>) com esta prévia aberta — sai só o documento abaixo, sem os botões da tela.</p>'+
+    '<div class="printpreview">'+h+'</div>'+
+    '<div class="btnrow"><button class="btn primary" data-action="fechar">Fechar prévia</button></div>',true);
+}
+
+/* ---------- EVENTOS ---------- */
+document.addEventListener("click",function(ev){
+  var abaBtn=ev.target.closest("[data-aba]");
+  if(abaBtn){ ui.aba=abaBtn.getAttribute("data-aba"); render(); window.scrollTo(0,0); return; }
+  var irBtn=ev.target.closest("[data-aba-ir]");
+  if(irBtn){ ui.aba=irBtn.getAttribute("data-aba-ir"); render(); window.scrollTo(0,0); return; }
+  var btn=ev.target.closest("[data-action]");
+  if(!btn) return;
+  var acao=btn.getAttribute("data-action"),id=btn.getAttribute("data-id");
+  if(acao==="fechar-fundo"){ if(ev.target===btn) fecharModal(); return; }
+  if(acao==="fechar"){ fecharModal(); return; }
+  if(acao==="confirmar-sim"){ var f=confirmarAcao; fecharModal(); if(f) f(); return; }
+  if(acao==="editar-config"){ modalConfig(); }
+  else if(acao==="novo-componente"){ modalComponente(false); }
+  else if(acao==="editar-componente"){ modalComponente(true); }
+  else if(acao==="trocar-componente"){
+    estado.componenteAtualId=id; salvar(); render();
+    toast("Componente atual: "+nomeComponente()+".");
+  }
+  else if(acao==="excluir-componente"){
+    var comp=compAtual(); if(!comp) return;
+    confirmar("Excluir componente curricular",
+      "Excluir o componente "+comp.nome+"? Isso apaga TODOS os dados dele neste navegador: "+
+      comp.estudantes.length+(comp.estudantes.length===1?" estudante":" estudantes")+
+      ", frequência, notas e planos de estudo. Os outros componentes não são afetados. Essa ação não tem desfazer.",
+      "Excluir componente e seus dados",function(){
+        estado.componentes=estado.componentes.filter(function(x){return x.id!==comp.id;});
+        estado.componenteAtualId=estado.componentes.length?estado.componentes[0].id:null;
+        salvar("Componente "+comp.nome+" excluído."); ui.aba="resumo"; render();
+      });
+  }
+  else if(acao==="novo-estudante"){ if(compAtual()) modalEstudante(null); else modalComponente(false); }
+  else if(acao==="editar-estudante"){ modalEstudante(porId(id)); }
+  else if(acao==="ficha"){ modalFicha(porId(id)); }
+  else if(acao==="excluir-estudante"){
+    var e=porId(id); if(!e) return;
+    confirmar("Excluir estudante","Excluir "+e.nome+" de "+nomeComponente()+", com frequência e notas? Essa ação não tem desfazer.","Excluir",function(){
+      compAtual().estudantes=compAtual().estudantes.filter(function(x){return x.id!==id;});
+      salvar("Estudante excluído."); render();
+    });
+  }
+  else if(acao==="freq"){
+    var est=porId(id),mes=Number(btn.getAttribute("data-mes"));
+    var atual=est.frequencia[mes]||"";
+    est.frequencia[mes]=atual===""?"P":atual==="P"?"F":atual==="F"?"X":"";
+    salvar(); render();
+  }
+  else if(acao==="nova-habilidade"){ modalHabilidade(Number(btn.getAttribute("data-modulo")),null); }
+  else if(acao==="editar-habilidade"){ modalHabilidade(Number(btn.getAttribute("data-modulo")),Number(btn.getAttribute("data-indice"))); }
+  else if(acao==="excluir-habilidade"){
+    var modulo=Number(btn.getAttribute("data-modulo")),indice=Number(btn.getAttribute("data-indice"));
+    confirmar("Remover habilidade","Remover esta habilidade do Módulo "+modulo+" de "+nomeComponente()+"?","Remover",function(){
+      planos().forEach(function(p){ if(p.modulo===modulo) p.habilidades.splice(indice,1); });
+      salvar("Habilidade removida."); render();
+    });
+  }
+  else if(acao==="csv"){ gerarCSV(btn.getAttribute("data-tipo")); }
+  else if(acao==="imprimir"){ imprimir(btn.getAttribute("data-tipo")); }
+  else if(acao==="imprimir-ficha"){ imprimir("ficha",id); }
+  else if(acao==="backup"){
+    baixar("diario-copia-de-seguranca.json",JSON.stringify(estado,null,2),"application/json");
+    toast("Cópia de segurança baixada (todos os componentes).");
+  }
+  else if(acao==="limpar-tudo"){
+    var totalEst=0; estado.componentes.forEach(function(x){ totalEst+=x.estudantes.length; });
+    confirmar("Limpar todos os dados e começar do zero",
+      "Apagar TUDO deste diário neste navegador? Serão apagados as configurações, "+
+      estado.componentes.length+(estado.componentes.length===1?" componente":" componentes")+" e "+
+      totalEst+(totalEst===1?" estudante":" estudantes")+
+      ", com frequência, notas e planos. A aplicação volta à tela inicial em branco e essa ação não tem desfazer. "+
+      "Se quiser guardar os dados, cancele e baixe antes a cópia de segurança.",
+      "Sim, apagar tudo e começar do zero",function(){
+        estado=estadoInicial();
+        ui={aba:"resumo",buscaEst:"",filtroEst:"TODAS",ordemEst:"numero",
+          buscaFreq:"",filtroFreq:"TODAS",buscaNotas:"",filtroNotas:"TODAS",buscaPlano:""};
+        salvar("Todos os dados foram apagados. Diário em branco."); render();
+      });
+  }
+});
+document.addEventListener("input",function(ev){
+  var el=ev.target;
+  if(el.getAttribute&&el.getAttribute("data-ui")){
+    ui[el.getAttribute("data-ui")]=el.value;
+    render();
+  }
+});
+document.addEventListener("change",function(ev){
+  var el=ev.target;
+  if(el.id==="selComponente"){
+    estado.componenteAtualId=el.value; salvar(); render();
+    toast("Componente atual: "+nomeComponente()+".");
+    return;
+  }
+  if(el.id==="importarBackup"&&el.files&&el.files[0]){
+    var leitor=new FileReader();
+    leitor.onload=function(){
+      try{
+        var dados=normalizarEstado(JSON.parse(leitor.result));
+        if(!dados) throw new Error("formato");
+        var total=0; dados.componentes.forEach(function(x){ total+=x.estudantes.length; });
+        confirmar("Restaurar cópia de segurança",
+          "Substituir os dados atuais pelos da cópia selecionada ("+dados.componentes.length+
+          (dados.componentes.length===1?" componente":" componentes")+", "+total+
+          (total===1?" estudante":" estudantes")+ ")?",
+          "Restaurar cópia",function(){
+            estado=dados; salvar("Cópia de segurança restaurada."); ui.aba="resumo"; render();
+          });
+      }catch(err){ toast("Esse arquivo não é uma cópia de segurança válida deste diário."); }
+    };
+    leitor.readAsText(el.files[0]);
+    el.value="";
+    return;
+  }
+  if(el.getAttribute&&el.getAttribute("data-ui")){ ui[el.getAttribute("data-ui")]=el.value; render(); return; }
+  var id=el.getAttribute&&el.getAttribute("data-id");
+  if(!id) return;
+  var e=porId(id); if(!e) return;
+  if(el.hasAttribute("data-nota-modulo")||el.hasAttribute("data-nota-final")){
+    var max=el.hasAttribute("data-nota-modulo")?40:60;
+    var v=el.value.trim()===""?null:Number(el.value.replace(",","."));
+    if(v!=null&&(isNaN(v)||v<0||v>max)){
+      toast("Nota inválida: informe um valor de 0 a "+max+", ou deixe em branco.");
+      render(); return;
+    }
+    if(el.hasAttribute("data-nota-modulo")) e.notasModulos[Number(el.getAttribute("data-nota-modulo"))]=v;
+    else e.notaAvaliacaoFinal=v;
+    salvar("Nota lançada. Nota final de "+e.nome.split(" ")[0]+": "+fmtNota(notaFinal(e))+".");
+    render();
+  }
+  else if(el.hasAttribute("data-data-final")){ e.dataAvaliacaoFinal=el.value||null; salvar("Data da avaliação final atualizada."); render(); }
+  else if(el.hasAttribute("data-situacao")){ e.situacao=el.value; salvar("Situação atualizada para "+el.value+"."); render(); }
+});
+document.addEventListener("keydown",function(ev){
+  if(ev.key==="Escape") fecharModal();
+});
+
+/* ---------- INÍCIO ---------- */
+render();
+salvar();
+</script>
+</body>
+</html>
