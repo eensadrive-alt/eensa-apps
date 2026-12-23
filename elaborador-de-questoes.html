@@ -1,0 +1,2327 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Elaborador de Questões</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#e9eef2; --card:#ffffff; --ink:#17242e; --muted:#5b6b77; --line:#d3dde4;
+  --brand:#0c5a63; --brand-ink:#ffffff; --brand-soft:#e0f0f1; --accent:#e8a020;
+  --ok:#177245; --err:#b3261e; --warn:#8a5a00; --field:#fbfcfd; --chip:#eef3f6;
+  --shadow:0 1px 3px rgba(20,40,55,.08),0 6px 18px rgba(20,40,55,.06);
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#10181e; --card:#1a242d; --ink:#e8eff4; --muted:#9db0bd; --line:#2e3d49;
+    --brand:#2a9dab; --brand-soft:#17363c; --field:#141e26; --chip:#22303b;
+    --shadow:0 1px 3px rgba(0,0,0,.4); }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Public Sans",system-ui,sans-serif;font-size:15px;line-height:1.45;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+h1,h2,h3{font-family:"Archivo",system-ui,sans-serif;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:1380px;margin:0 auto;padding:14px 14px 60px}
+/* top strip */
+.topbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.topbar .lead{font-size:14.5px;color:var(--muted);max-width:620px}
+.topbar .lead strong{color:var(--ink)}
+.top-actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);
+  background:var(--card);font-weight:600;font-size:14px;text-decoration:none}
+.btn:hover{border-color:var(--brand)}
+.btn.primary{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.btn.accent{background:var(--accent);border-color:var(--accent);color:#241a02}
+.btn.danger{color:var(--err)}
+.btn.small{min-height:36px;padding:5px 10px;font-size:13px;border-radius:8px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.keystatus{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;padding:8px 12px;border-radius:999px;background:var(--chip);border:1px solid var(--line)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--err);flex:none}
+.dot.on{background:var(--ok)}
+/* layout */
+.grid{display:grid;grid-template-columns:430px 1fr;gap:16px;align-items:start}
+@media(max-width:980px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:16px;margin-bottom:14px}
+.card h2{font-size:16px;display:flex;align-items:center;gap:9px;margin-bottom:4px}
+.stepnum{display:inline-flex;width:24px;height:24px;border-radius:50%;background:var(--brand);color:#fff;align-items:center;justify-content:center;font-size:13px;flex:none}
+.card .hint{color:var(--muted);font-size:13px;margin:0 0 12px}
+label.flabel{display:block;font-size:12.5px;font-weight:700;letter-spacing:.02em;color:var(--muted);margin:12px 0 5px;text-transform:uppercase}
+input[type=text],input[type=number],input[type=date],input[type=password],select,textarea{
+  width:100%;min-height:42px;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--field)}
+textarea{resize:vertical;min-height:64px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--brand);outline-offset:1px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+@media(max-width:520px){.row3{grid-template-columns:1fr 1fr}}
+.pills{display:flex;flex-wrap:wrap;gap:7px}
+.pills label{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:7px 13px;border:1px solid var(--line);border-radius:999px;background:var(--field);cursor:pointer;font-weight:600;font-size:13.5px}
+.pills input{accent-color:var(--brand);width:16px;height:16px;margin:0}
+.pills label:has(input:checked){background:var(--brand-soft);border-color:var(--brand)}
+.checks{display:grid;gap:4px;margin-top:6px}
+.checks label{display:flex;gap:9px;align-items:flex-start;min-height:36px;padding:6px 8px;border-radius:8px;cursor:pointer}
+.checks label:hover{background:var(--chip)}
+.checks input{width:18px;height:18px;accent-color:var(--brand);margin-top:1px;flex:none}
+.checks small{display:block;color:var(--muted)}
+.hidden{display:none!important}
+.status{border-radius:10px;padding:11px 13px;font-size:14px;margin-top:12px;display:none;white-space:pre-wrap}
+.status.show{display:block}
+.status.info{background:var(--brand-soft);border:1px solid var(--brand)}
+.status.ok{background:#e3f3e9;border:1px solid var(--ok);color:#0d4d2c}
+.status.err{background:#fbe7e5;border:1px solid var(--err);color:#6d130e}
+@media(prefers-color-scheme:dark){.status.ok{background:#123324;color:#b9e8cc}.status.err{background:#3a1714;color:#f3c1bc}}
+.genbar{display:flex;flex-direction:column;gap:9px}
+.genbar .btn{justify-content:center;min-height:50px;font-size:16px}
+.progress{height:8px;background:var(--chip);border-radius:99px;overflow:hidden;display:none}
+.progress.show{display:block}
+.progress i{display:block;height:100%;background:var(--accent);width:0;transition:width .4s}
+/* preview */
+.preview-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:6px}
+.preview-head h2{font-size:17px}
+.out-actions{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 4px}
+.empty{border:1.5px dashed var(--line);border-radius:12px;padding:34px 20px;text-align:center;color:var(--muted)}
+.empty strong{display:block;color:var(--ink);font-size:16px;margin-bottom:6px;font-family:"Archivo",sans-serif}
+.qcard{border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px;background:var(--field)}
+.qcard .qhead{display:flex;flex-wrap:wrap;gap:7px;align-items:center;justify-content:space-between;margin-bottom:8px}
+.qnum{font-family:"Archivo",sans-serif;font-weight:800;font-size:15px}
+.tag{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--chip);border:1px solid var(--line)}
+.tag.ee{background:#fdf0d5;border-color:var(--accent);color:#6b4a00}
+.qtools{display:flex;gap:6px;flex-wrap:wrap}
+.qtools .btn{min-height:36px}
+.qcard textarea.enun{min-height:58px;background:var(--card)}
+.altrow{display:flex;gap:8px;align-items:center;margin-top:7px}
+.altrow .letter{font-weight:800;width:22px;text-align:center;flex:none}
+.altrow input[type=text]{flex:1;background:var(--card)}
+.altrow label.correct{display:flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;color:var(--muted);min-height:36px;cursor:pointer;flex:none}
+.altrow input[type=radio]{width:18px;height:18px;accent-color:var(--ok)}
+.altrow.is-correct input[type=text]{border-color:var(--ok);background:#eef7f1}
+@media(prefers-color-scheme:dark){.altrow.is-correct input[type=text]{background:#14291d}}
+details.gab{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+details.gab summary{cursor:pointer;font-weight:700;font-size:13.5px;min-height:36px;display:flex;align-items:center}
+details.gab textarea{min-height:52px;background:var(--card)}
+.valinput{width:96px!important;min-height:36px!important;padding:5px 8px!important}
+/* panels (config/history/manual) */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:16px;margin-bottom:14px}
+.panel h2{font-size:16px;margin-bottom:4px}
+.panel .hint{color:var(--muted);font-size:13px;margin:0 0 10px}
+.hist-item{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px}
+.hist-item .meta{font-size:13px;color:var(--muted)}
+.hist-item strong{font-size:14.5px}
+/* sheet overlay */
+#sheetOverlay{position:fixed;inset:0;background:#16222b;z-index:50;overflow:auto;padding:14px;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+.sheet-toolbar{max-width:820px;margin:0 auto 10px;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;color:#fff}
+.sheet-toolbar .note{font-size:13px;opacity:.9}
+.sheet-toolbar .btn{color:var(--ink)}
+.sheet{background:#fff;color:#111;max-width:820px;margin:0 auto;padding:42px 48px;font-family:Arial,Helvetica,sans-serif;font-size:11.5pt;line-height:1.5;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+.sheet.fonte-grande{font-size:14pt}
+@media(max-width:640px){.sheet{padding:24px 18px}
+  .sheet table.dados,.sheet table.dados tbody,.sheet table.dados tr,.sheet table.dados td{display:block;width:auto!important}
+  .sheet .linha{min-width:120px}}
+.sheet .cab{text-align:center;border-bottom:2.5px solid #111;padding-bottom:10px;margin-bottom:12px}
+.sheet .cab .escola{font-size:13pt;font-weight:bold;text-transform:uppercase;letter-spacing:.02em}
+.sheet .cab .titulo{font-size:15pt;font-weight:bold;margin-top:4px;text-transform:uppercase}
+.sheet .cab .sub{font-size:10.5pt;margin-top:2px}
+.sheet table.dados{width:100%;border-collapse:collapse;margin-bottom:10px;font-size:10.5pt}
+.sheet table.dados td{padding:3px 6px 3px 0;vertical-align:top}
+.sheet .linha{border-bottom:1px solid #555;display:inline-block;min-width:180px}
+.sheet .instrucoes{border:1px solid #888;border-radius:4px;padding:8px 12px;margin-bottom:16px;font-size:10.5pt}
+.sheet .instrucoes strong{text-transform:uppercase;font-size:9.5pt;letter-spacing:.05em}
+.sheet .questao{margin-bottom:18px;page-break-inside:avoid}
+.sheet .enunciado{margin-bottom:6px}
+.sheet .valor{font-weight:bold}
+.sheet ol.alts{list-style:none;margin:4px 0 0;padding-left:22px}
+.sheet ol.alts li{margin:3px 0}
+.sheet .resplines{margin-top:8px}
+.sheet .resplines div{border-bottom:1px solid #bbb;height:26px}
+.sheet .gabarito-box{background:#f2f6f3;border:1px solid #9db8a6;border-radius:4px;padding:8px 12px;margin-top:6px;font-size:10.5pt}
+.sheet .rodape{margin-top:26px;border-top:1px solid #999;padding-top:8px;font-size:9.5pt;color:#444;text-align:center}
+@media print{
+  body>*{display:none!important}
+  #sheetOverlay{display:block!important;position:static;background:#fff;padding:0;overflow:visible}
+  .sheet-toolbar{display:none!important}
+  .sheet{box-shadow:none;max-width:none;padding:0}
+  @page{margin:16mm 15mm}
+}
+.foot{color:var(--muted);font-size:12.5px;text-align:center;margin-top:22px}
+/* ===== abas ===== */
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 14px}
+.tabbtn{flex:1 1 220px;min-height:54px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);
+  font-family:"Archivo",sans-serif;font-weight:800;font-size:16px;color:var(--muted);padding:10px 14px;text-align:left}
+.tabbtn small{display:block;font-family:"Public Sans",sans-serif;font-weight:500;font-size:12.5px;margin-top:2px}
+.tabbtn[aria-selected="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
+.tabbtn[aria-selected="true"] small{color:#d7ecee}
+/* ===== slides: prévia editável ===== */
+.slcard{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;background:var(--field)}
+.slcard .slhead{display:flex;flex-wrap:wrap;gap:7px;align-items:center;justify-content:space-between;margin-bottom:8px}
+.slthumb{position:relative;border-radius:10px;overflow:hidden;aspect-ratio:16/6;background:var(--chip);margin-bottom:10px}
+.slthumb img{width:100%;height:100%;object-fit:cover;display:block}
+.slthumb .cap{position:absolute;left:0;right:0;bottom:0;padding:16px 12px 8px;color:#fff;font-size:12.5px;
+  background:linear-gradient(transparent,rgba(8,18,24,.82))}
+.slthumb .noimg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);
+  font-weight:700;font-size:13px;text-align:center;padding:14px}
+.slcard input[type=text],.slcard textarea{background:var(--card)}
+.slcard textarea{min-height:52px}
+.slgrid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:640px){.slgrid2{grid-template-columns:1fr}}
+.videobox{border:1px dashed var(--brand);border-radius:10px;padding:10px 12px;margin-top:10px;background:var(--brand-soft)}
+.videobox strong{font-size:14px}
+.videobox p{margin:4px 0 8px;color:var(--muted);font-size:13px}
+.exbox{border:1px solid var(--accent);border-radius:10px;padding:10px 12px;margin-top:10px;background:var(--card)}
+/* ===== apresentação ===== */
+#deckOverlay{position:fixed;inset:0;background:#0b141a;z-index:60;display:flex;flex-direction:column;
+  padding:12px;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+.deck-stagewrap{flex:1;display:flex;align-items:center;justify-content:center;min-height:0}
+.deck-stage{width:min(100%,calc((100dvh - 150px)*16/9));aspect-ratio:16/9;max-height:100%}
+@media(max-width:640px){.deck-stage{width:100%}}
+.deck-controls{display:flex;flex-wrap:wrap;gap:7px;align-items:center;justify-content:center;padding-top:10px;color:#fff}
+.deck-controls .btn{background:#1b2a34;color:#fff;border-color:#33505f}
+.deck-controls .btn:hover{border-color:var(--accent)}
+.deck-controls .counter{font-weight:700;min-width:76px;text-align:center}
+.deck-progress{height:5px;background:#223642;border-radius:99px;overflow:hidden;margin-top:10px}
+.deck-progress i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+#deckNotes{background:#13222c;color:#e8eff4;border:1px solid #33505f;border-radius:10px;padding:12px 14px;
+  margin-top:10px;max-height:26dvh;overflow:auto;font-size:14.5px;white-space:pre-wrap}
+#deckOverview{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;overflow:auto;padding:4px}
+#deckOverview button{border:2px solid transparent;border-radius:10px;padding:0;background:none;cursor:pointer;text-align:left}
+#deckOverview button.atual{border-color:var(--accent)}
+#deckOverview .ovnum{color:#fff;font-size:12px;font-weight:700;padding:4px 2px 0}
+/* slide (16:9, escala com o contêiner) */
+.dslide{container-type:inline-size;position:relative;width:100%;height:100%;aspect-ratio:16/9;overflow:hidden;
+  border-radius:14px;background:var(--d-bg);color:var(--d-ink);font-family:"Public Sans",system-ui,sans-serif;
+  box-shadow:0 14px 44px rgba(0,0,0,.45)}
+.dslide[data-theme="oceano"]{--d-bg:#0b3b42;--d-ink:#f2f8f8;--d-muted:#b9d6d8;--d-accent:#f0a51f;--d-accent2:#2a9dab;--d-panel:rgba(255,255,255,.09);--d-line:rgba(255,255,255,.22)}
+.dslide[data-theme="por-do-sol"]{--d-bg:#3d1635;--d-ink:#fdf3ec;--d-muted:#eec9bd;--d-accent:#ff8a3d;--d-accent2:#e84e7a;--d-panel:rgba(255,255,255,.09);--d-line:rgba(255,255,255,.22)}
+.dslide[data-theme="floresta"]{--d-bg:#17351f;--d-ink:#f0f7ee;--d-muted:#c2dcc0;--d-accent:#f2c531;--d-accent2:#57a85e;--d-panel:rgba(255,255,255,.09);--d-line:rgba(255,255,255,.22)}
+.dslide[data-theme="grafite"]{--d-bg:#1c1f24;--d-ink:#f5f5f2;--d-muted:#c9ccd2;--d-accent:#ffd21f;--d-accent2:#8b93a1;--d-panel:rgba(255,255,255,.08);--d-line:rgba(255,255,255,.2)}
+.dslide[data-theme="roxo"]{--d-bg:#2b1a52;--d-ink:#f4f0ff;--d-muted:#cfc3f2;--d-accent:#3fd6c5;--d-accent2:#8b6fe8;--d-panel:rgba(255,255,255,.09);--d-line:rgba(255,255,255,.22)}
+.dslide[data-theme="claro"]{--d-bg:#f7f4ec;--d-ink:#1e2a30;--d-muted:#5b6b66;--d-accent:#c96a12;--d-accent2:#0c5a63;--d-panel:rgba(20,50,55,.07);--d-line:rgba(20,50,55,.2)}
+.dslide .dpad{position:absolute;inset:0;padding:3.4cqw 4.6cqw;display:flex;flex-direction:column}
+.dslide .dkicker{font-size:1.55cqw;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--d-accent);margin-bottom:1cqw}
+.dslide h2.dtitle{font-family:"Archivo",sans-serif;font-size:3.9cqw;line-height:1.12;font-weight:800;margin:0 0 1.3cqw}
+.dslide .dcols{flex:1;display:grid;grid-template-columns:1.15fr .85fr;gap:3.2cqw;min-height:0;align-items:center}
+.dslide .dcols.rev{grid-template-columns:.85fr 1.15fr}
+.dslide .dcols.solo{grid-template-columns:1fr}
+.dslide ul.dbullets{list-style:none;margin:0;padding:0;display:grid;gap:1.5cqw}
+.dslide ul.dbullets li{font-size:2.25cqw;line-height:1.32;padding-left:2.6cqw;position:relative}
+.dslide ul.dbullets li::before{content:"";position:absolute;left:0;top:.75cqw;width:1.25cqw;height:1.25cqw;border-radius:35%;
+  background:var(--d-accent);transform:rotate(45deg)}
+.dslide ul.dbullets li b,.dslide ul.dbullets li strong{color:var(--d-accent)}
+.dslide.fonte-maior ul.dbullets li{font-size:2.7cqw}
+.dslide .dimg{position:relative;height:100%;min-height:0;border-radius:1.4cqw;overflow:hidden;background:var(--d-panel)}
+.dslide .dimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.dslide .dimg .dleg{position:absolute;left:0;right:0;bottom:0;padding:2.6cqw 1.4cqw .9cqw;color:#fff;font-size:1.45cqw;
+  background:linear-gradient(transparent,rgba(5,12,16,.85))}
+.dslide .dimgs2{display:grid;grid-template-rows:1fr 1fr;gap:1.2cqw;height:100%;min-height:0}
+.dslide .dfoot{display:flex;justify-content:space-between;gap:2cqw;margin-top:1.6cqw;font-size:1.4cqw;color:var(--d-muted)}
+.dslide .dnum{font-weight:800;color:var(--d-accent)}
+/* capa */
+.dslide .dcover-img{position:absolute;inset:0}
+.dslide .dcover-img img{width:100%;height:100%;object-fit:cover}
+.dslide .dcover-shade{position:absolute;inset:0;background:linear-gradient(100deg,rgba(6,16,20,.88) 30%,rgba(6,16,20,.35) 75%,rgba(6,16,20,.15))}
+.dslide .dcover{position:absolute;inset:0;padding:5cqw;display:flex;flex-direction:column;justify-content:flex-end;color:#fff}
+.dslide .dcover h2{font-family:"Archivo",sans-serif;font-size:6.2cqw;line-height:1.05;font-weight:800;margin:0 0 1.4cqw;max-width:82%}
+.dslide .dcover .dsub{font-size:2.4cqw;color:#ffe1ae;font-weight:600;max-width:75%}
+.dslide .dcover .dkicker{color:var(--d-accent)}
+/* vídeo */
+.dslide .dvideo{position:relative;height:100%;min-height:0;border-radius:1.4cqw;overflow:hidden;background:#0a0f13;
+  display:flex;align-items:center;justify-content:center;text-decoration:none}
+.dslide .dvideo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.75}
+.dslide .dplay{position:relative;width:9cqw;height:9cqw;border-radius:50%;background:#e62117;color:#fff;
+  display:flex;align-items:center;justify-content:center;font-size:3.6cqw;padding-left:.7cqw;box-shadow:0 1cqw 3cqw rgba(0,0,0,.5)}
+.dslide .dvideo .dleg{position:absolute;left:0;right:0;bottom:0;padding:2.6cqw 1.4cqw .9cqw;color:#fff;font-size:1.5cqw;
+  background:linear-gradient(transparent,rgba(5,12,16,.9))}
+/* exercícios */
+.dslide .denun{background:var(--d-panel);border:1px solid var(--d-line);border-radius:1.2cqw;
+  padding:1.35cqw 1.8cqw;font-size:2.2cqw;line-height:1.32;margin-bottom:1.4cqw}
+.dslide ol.dpassos{list-style:none;counter-reset:passo;margin:0;padding:0;display:grid;gap:1.05cqw}
+.dslide ol.dpassos li{counter-increment:passo;font-size:2.05cqw;line-height:1.32;padding-left:4.4cqw;position:relative}
+.dslide ol.dpassos li::before{content:counter(passo);position:absolute;left:0;top:-.15cqw;width:3.1cqw;height:3.1cqw;
+  border-radius:50%;background:var(--d-accent2);color:#fff;font-weight:800;font-size:1.8cqw;
+  display:flex;align-items:center;justify-content:center}
+.dslide .dresposta{margin-top:1.4cqw;background:var(--d-accent);color:#221a02;border-radius:1.2cqw;
+  padding:1.2cqw 1.8cqw;font-size:2.2cqw;font-weight:800}
+.dslide .dalts{display:grid;grid-template-columns:1fr 1fr;gap:1cqw}
+.dslide .dalt{display:flex;gap:1.4cqw;align-items:center;text-align:left;width:100%;cursor:pointer;
+  background:var(--d-panel);border:1.5px solid var(--d-line);color:var(--d-ink);border-radius:1.1cqw;
+  padding:1.05cqw 1.5cqw;font-size:2.05cqw;font-family:inherit}
+.dslide .dalt .letra{flex:none;width:3.2cqw;height:3.2cqw;border-radius:50%;background:var(--d-accent2);color:#fff;
+  font-weight:800;display:flex;align-items:center;justify-content:center;font-size:1.8cqw}
+.dslide .dalt.certa{border-color:#2fbf71;background:rgba(47,191,113,.2)}
+.dslide .dalt.errada{border-color:#e5534b;background:rgba(229,83,75,.2)}
+.dslide .dfeedback{margin-top:1.25cqw;font-size:1.95cqw;line-height:1.32;background:var(--d-panel);
+  border:1px solid var(--d-line);border-radius:1.1cqw;padding:1.1cqw 1.5cqw}
+.dslide .reveal-step{opacity:0;transform:translateY(8px);transition:opacity .3s,transform .3s;pointer-events:none}
+.dslide .reveal-step.on{opacity:1;transform:none;pointer-events:auto}
+.dslide .ddestaque{font-size:2.6cqw;font-weight:700;line-height:1.35;color:var(--d-accent)}
+@media(prefers-reduced-motion:reduce){.dslide .reveal-step{transition:none}}
+/* impressão dos slides */
+#deckPrintOverlay{position:fixed;inset:0;background:#16222b;z-index:55;overflow:auto;padding:14px;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+.deck-print{max-width:980px;margin:0 auto;display:grid;gap:16px}
+.deck-print .dslide{box-shadow:none}
+@media print{
+  body.printing-deck>*{display:none!important}
+  body.printing-deck #sheetOverlay{display:none!important}
+  body.printing-deck #deckPrintOverlay{display:block!important;position:static;background:#fff;padding:0;overflow:visible}
+  body.printing-deck .sheet-toolbar{display:none!important}
+  body.printing-deck .deck-print{max-width:none;gap:0}
+  body.printing-deck .deck-print .dslide{border-radius:0;page-break-after:always;break-after:page;
+    -webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body.printing-deck .dslide .reveal-step{opacity:1!important;transform:none!important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <p class="lead" style="margin:0"><strong>Questões ou slides de aula, com os mesmos filtros:</strong> gere com IA, confira e edite na prévia — depois imprima, baixe em Word/PowerPoint ou apresente em tela cheia.</p>
+    <div class="top-actions">
+      <span class="keystatus" id="keyStatus"><span class="dot" id="keyDot"></span><span id="keyStatusText">IA não configurada</span></span>
+      <button class="btn" id="btnToggleConfig" type="button">⚙ Configuração da IA</button>
+      <button class="btn" id="btnToggleHistory" type="button">🗂 Histórico</button>
+    </div>
+  </div>
+
+  <!-- CONFIG -->
+  <section class="panel hidden" id="configPanel" aria-label="Configuração da IA">
+    <h2>Configuração da IA — Google Gemini</h2>
+    <p class="hint">Cole a sua chave gratuita do Gemini (a mesma que você criou para o PDI, no Google AI Studio → “Get API key”). Ela fica salva <strong>só neste navegador</strong>, nunca vai embutida no arquivo e não entra no backup. Sem chave, use o <strong>modo manual</strong> mais abaixo.</p>
+    <div class="row2">
+      <div>
+        <label class="flabel" for="apiKey">Chave do Gemini</label>
+        <input type="password" id="apiKey" placeholder="Cole a chave aqui (AIza…)" autocomplete="off">
+      </div>
+      <div>
+        <label class="flabel" for="modelSelect">Modelo (preenchido ao testar a chave)</label>
+        <select id="modelSelect"><option value="">— teste a chave para listar os modelos —</option></select>
+      </div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
+      <button class="btn primary" id="btnSaveKey" type="button">Salvar chave neste navegador</button>
+      <button class="btn" id="btnTestKey" type="button">Testar chave e escolher o Flash mais novo</button>
+      <button class="btn" id="btnShowKey" type="button">Mostrar / ocultar</button>
+      <button class="btn danger" id="btnRemoveKey" type="button">Remover chave</button>
+    </div>
+    <div class="status" id="configStatus" role="status"></div>
+  </section>
+
+  <nav class="tabs" role="tablist" aria-label="Elaborador de questões ou de slides">
+    <button class="tabbtn" id="tabBtnQuestoes" type="button" role="tab" aria-selected="true">✎ Questões<small>Atividades e avaliações com gabarito</small></button>
+    <button class="tabbtn" id="tabBtnSlides" type="button" role="tab" aria-selected="false">▦ Slides de aula<small>Apresentação com imagens, vídeos e exercícios</small></button>
+  </nav>
+
+  <div id="tabQuestoes">
+
+  <!-- HISTORY -->
+  <section class="panel hidden" id="historyPanel" aria-label="Histórico de conjuntos">
+    <h2>Conjuntos salvos neste navegador</h2>
+    <p class="hint">Salve o conjunto atual para reabrir, duplicar ou excluir depois. O backup JSON guarda histórico e rascunho (sem a chave da IA) para levar a outro aparelho.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">
+      <button class="btn primary" id="btnSaveSet" type="button">Salvar conjunto atual</button>
+      <button class="btn" id="btnBackup" type="button">Baixar backup JSON</button>
+      <button class="btn" id="btnRestore" type="button">Restaurar backup JSON</button>
+      <input type="file" id="restoreFile" accept=".json,application/json" class="hidden">
+    </div>
+    <div id="historyList"></div>
+    <div class="status" id="historyStatus" role="status"></div>
+  </section>
+
+  <div class="grid">
+    <!-- LEFT: form -->
+    <div>
+      <section class="card" aria-label="Filtros das questões">
+        <h2><span class="stepnum">1</span> Filtros das questões</h2>
+        <p class="hint">É a partir daqui que a IA elabora as questões.</p>
+
+        <div class="row2">
+          <div>
+            <label class="flabel" for="fQtd">Número de questões (1–50)</label>
+            <input type="number" id="fQtd" min="1" max="50" value="10">
+          </div>
+          <div>
+            <label class="flabel" for="fNivel">Nível de ensino</label>
+            <select id="fNivel">
+              <option value="EF anos finais" selected>Ensino Fundamental — anos finais</option>
+              <option value="EF anos iniciais">Ensino Fundamental — anos iniciais</option>
+              <option value="Ensino Médio">Ensino Médio</option>
+              <option value="EJA">EJA</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row2">
+          <div>
+            <label class="flabel" for="fSerie">Série / ano</label>
+            <select id="fSerie"></select>
+          </div>
+          <div>
+            <label class="flabel" for="fComponente">Componente curricular</label>
+            <select id="fComponente"></select>
+          </div>
+        </div>
+        <div id="outroCompWrap" class="hidden">
+          <label class="flabel" for="fComponenteOutro">Qual componente?</label>
+          <input type="text" id="fComponenteOutro" placeholder="Ex.: Robótica, Educação Financeira…">
+        </div>
+
+        <label class="flabel" for="fTema">Tema / conteúdo</label>
+        <input type="text" id="fTema" placeholder="Ex.: equações do 1º grau, frações, interpretação de texto…">
+        <label class="flabel" for="fBncc">Habilidade BNCC (opcional)</label>
+        <input type="text" id="fBncc" placeholder="Ex.: EF09MA09 — deixe vazio para a IA indicar">
+
+        <label class="flabel">Tipo de questão</label>
+        <div class="pills" id="fTipo">
+          <label><input type="radio" name="tipo" value="multipla" checked> Múltipla escolha</label>
+          <label><input type="radio" name="tipo" value="discursiva"> Discursivas</label>
+          <label><input type="radio" name="tipo" value="mista"> Mistas</label>
+        </div>
+        <div id="altsWrap">
+          <label class="flabel">Alternativas por questão</label>
+          <div class="pills" id="fAlts">
+            <label><input type="radio" name="alts" value="4" checked> 4 alternativas (A–D)</label>
+            <label><input type="radio" name="alts" value="5"> 5 alternativas (A–E)</label>
+          </div>
+        </div>
+
+        <label class="flabel">Nível de dificuldade</label>
+        <div class="pills" id="fDificuldade">
+          <label><input type="radio" name="dif" value="fácil"> Fácil</label>
+          <label><input type="radio" name="dif" value="médio" checked> Médio</label>
+          <label><input type="radio" name="dif" value="difícil"> Difícil</label>
+          <label><input type="radio" name="dif" value="mista"> Mista (progressiva)</label>
+        </div>
+
+        <label class="flabel">Educação Especial</label>
+        <div class="pills" id="fEE">
+          <label><input type="radio" name="ee" value="nao" checked> Não</label>
+          <label><input type="radio" name="ee" value="sim"> Sim — adaptar as questões</label>
+        </div>
+        <div id="eeWrap" class="hidden">
+          <div class="checks" id="eeChecks">
+            <label><input type="checkbox" value="linguagem simples e direta, com frases curtas" checked><span>Linguagem simples<small>Frases curtas e vocabulário acessível</small></span></label>
+            <label><input type="checkbox" value="enunciados curtos, um comando por questão" checked><span>Enunciados curtos<small>Um comando por questão, sem rodeios</small></span></label>
+            <label><input type="checkbox" value="apoio visual descrito no enunciado (descrever a imagem/figura que o professor pode anexar ou desenhar)"><span>Apoio visual descrito<small>A IA descreve a figura de apoio no enunciado</small></span></label>
+            <label><input type="checkbox" value="menos alternativas (3 alternativas nas questões de múltipla escolha)"><span>Menos alternativas<small>3 alternativas, para reduzir a carga de leitura</small></span></label>
+            <label><input type="checkbox" id="eeFonteMaior" value="fonte maior na impressão"><span>Fonte maior na impressão<small>A folha impressa sai com letra ampliada</small></span></label>
+          </div>
+          <label class="flabel" for="fEeObs">Adaptações específicas (opcional)</label>
+          <input type="text" id="fEeObs" placeholder="Ex.: estudante com DI leve; usar exemplos do cotidiano">
+        </div>
+
+        <label class="flabel" for="fObs">Observações do professor (opcional)</label>
+        <textarea id="fObs" placeholder="Ex.: contextualizar com situações do dia a dia; evitar questões repetidas do livro; incluir 2 questões com gráfico descrito…"></textarea>
+      </section>
+
+      <section class="card" aria-label="Cabeçalho">
+        <h2><span class="stepnum">2</span> Cabeçalho da folha</h2>
+        <p class="hint">Atividade é simples; avaliação leva valor, nota e instruções.</p>
+        <div class="pills" id="hTipo">
+          <label><input type="radio" name="htipo" value="Atividade" checked> Atividade</label>
+          <label><input type="radio" name="htipo" value="Avaliação"> Avaliação</label>
+        </div>
+        <label class="flabel" for="hEscola">Escola</label>
+        <input type="text" id="hEscola" value="E.E. Nossa Senhora Auxiliadora">
+        <div class="row2">
+          <div>
+            <label class="flabel" for="hProfessor">Professor(a)</label>
+            <input type="text" id="hProfessor" value="Anderson Oliveira Viana">
+          </div>
+          <div>
+            <label class="flabel" for="hTurma">Turma</label>
+            <input type="text" id="hTurma" placeholder="Ex.: 9º ano EF 2">
+          </div>
+        </div>
+        <div class="row3">
+          <div>
+            <label class="flabel" for="hData">Data</label>
+            <input type="date" id="hData">
+          </div>
+          <div>
+            <label class="flabel" for="hTrimestre">Trimestre</label>
+            <select id="hTrimestre">
+              <option value="">—</option><option>1º trimestre</option><option>2º trimestre</option><option>3º trimestre</option>
+            </select>
+          </div>
+          <div id="valorTotalWrap" class="hidden">
+            <label class="flabel" for="hValorTotal">Valor total (pontos)</label>
+            <input type="number" id="hValorTotal" min="0" step="0.5" value="10">
+          </div>
+        </div>
+        <p class="hint hidden" id="valorPorQ" style="margin-top:8px"></p>
+        <div id="instrucoesWrap" class="hidden">
+          <label class="flabel" for="hInstrucoes">Instruções da avaliação</label>
+          <textarea id="hInstrucoes">Leia cada questão com atenção. Nas questões de múltipla escolha, marque apenas uma alternativa. Nas discursivas, mostre os cálculos e justifique as respostas. Use caneta azul ou preta.</textarea>
+        </div>
+      </section>
+
+      <section class="card" aria-label="Gerar questões">
+        <h2><span class="stepnum">3</span> Gerar com IA</h2>
+        <p class="hint">Conjuntos grandes são gerados em lotes, com pausa entre eles para respeitar o limite gratuito do Gemini. Se bater o limite (erro 429), a aplicação espera e tenta de novo sozinha.</p>
+        <div class="genbar">
+          <button class="btn accent" id="btnGenerate" type="button">✦ Gerar questões com IA</button>
+          <div class="progress" id="genProgress"><i></i></div>
+          <button class="btn" id="btnExample" type="button">Ver exemplo de prévia (sem IA)</button>
+        </div>
+        <div class="status" id="genStatus" role="status"></div>
+
+        <details style="margin-top:16px">
+          <summary style="cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center">Modo manual — sem chave de IA</summary>
+          <p class="hint" style="margin-top:6px">1) Gere o comando e copie. 2) Cole em qualquer IA (ChatGPT, Gemini, Copilot…). 3) Copie a resposta dela e cole aqui para importar.</p>
+          <div style="display:flex;flex-wrap:wrap;gap:8px">
+            <button class="btn small" id="btnManualPrompt" type="button">Gerar comando para colar na IA</button>
+            <button class="btn small" id="btnCopyPrompt" type="button">Copiar comando</button>
+          </div>
+          <label class="flabel" for="manualPrompt">Comando gerado</label>
+          <textarea id="manualPrompt" rows="6" readonly placeholder="O comando aparece aqui…"></textarea>
+          <label class="flabel" for="manualAnswer">Resposta da IA (JSON)</label>
+          <textarea id="manualAnswer" rows="6" placeholder="Cole aqui a resposta da IA…"></textarea>
+          <button class="btn primary" id="btnImportManual" type="button" style="margin-top:10px">Importar questões da resposta</button>
+          <div class="status" id="manualStatus" role="status"></div>
+        </details>
+      </section>
+    </div>
+
+    <!-- RIGHT: preview -->
+    <div>
+      <section class="card" aria-label="Prévia das questões" style="position:sticky;top:12px">
+        <div class="preview-head">
+          <h2>Prévia — confira e edite questão a questão</h2>
+          <span class="tag" id="qCount">0 questões</span>
+        </div>
+        <p class="hint" style="margin:0">Edite enunciados e alternativas, marque a correta, exclua, embaralhe ou regenere uma questão. Nada é impresso sem você conferir aqui.</p>
+        <div class="out-actions">
+          <button class="btn primary" id="btnPrintProva" type="button">🖨 Folha para imprimir / PDF</button>
+          <button class="btn" id="btnPrintGabarito" type="button">Gabarito do professor</button>
+          <button class="btn" id="btnWordProva" type="button">Baixar Word (.doc)</button>
+          <button class="btn" id="btnWordGabarito" type="button">Word do gabarito</button>
+          <button class="btn" id="btnShuffleAll" type="button">Embaralhar alternativas</button>
+          <button class="btn danger" id="btnClear" type="button">Limpar</button>
+        </div>
+        <div class="status" id="previewStatus" role="status"></div>
+        <div id="preview">
+          <div class="empty" id="emptyState">
+            <strong>Nenhuma questão ainda</strong>
+            Ajuste os filtros ao lado e clique em <b>“Gerar questões com IA”</b> — ou veja o exemplo de prévia para conhecer a tela.
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  </div><!-- /tabQuestoes -->
+
+  <!-- ================= SLIDES ================= -->
+  <div id="tabSlides" class="hidden">
+    <div class="grid">
+      <div>
+        <section class="card" aria-label="Filtros dos slides">
+          <h2><span class="stepnum">1</span> Filtros da aula</h2>
+          <p class="hint">Os mesmos filtros do elaborador de questões, aplicados aos slides. <button class="btn small" id="btnSyncFilters" type="button">Usar os filtros das questões</button></p>
+
+          <div class="row2">
+            <div>
+              <label class="flabel" for="sQtd">Número de slides (8–40)</label>
+              <input type="number" id="sQtd" min="8" max="40" value="14">
+            </div>
+            <div>
+              <label class="flabel" for="sNivel">Nível de ensino</label>
+              <select id="sNivel">
+                <option value="EF anos finais" selected>Ensino Fundamental — anos finais</option>
+                <option value="EF anos iniciais">Ensino Fundamental — anos iniciais</option>
+                <option value="Ensino Médio">Ensino Médio</option>
+                <option value="EJA">EJA</option>
+              </select>
+            </div>
+          </div>
+          <div class="row2">
+            <div>
+              <label class="flabel" for="sSerie">Série / ano</label>
+              <select id="sSerie"></select>
+            </div>
+            <div>
+              <label class="flabel" for="sComponente">Componente curricular</label>
+              <select id="sComponente"></select>
+            </div>
+          </div>
+          <div id="sOutroCompWrap" class="hidden">
+            <label class="flabel" for="sComponenteOutro">Qual componente?</label>
+            <input type="text" id="sComponenteOutro" placeholder="Ex.: Robótica, Educação Financeira…">
+          </div>
+
+          <label class="flabel" for="sTema">Tema / conteúdo da aula</label>
+          <input type="text" id="sTema" placeholder="Ex.: equações do 1º grau, Era Vargas, fotossíntese…">
+          <label class="flabel" for="sBncc">Habilidade BNCC (opcional)</label>
+          <input type="text" id="sBncc" placeholder="Ex.: EF09MA09 — deixe vazio para a IA indicar">
+          <div class="row2">
+            <div>
+              <label class="flabel" for="sDuracao">Duração da aula</label>
+              <select id="sDuracao">
+                <option>50 minutos (1 aula)</option>
+                <option selected>100 minutos (2 aulas)</option>
+                <option>150 minutos (3 aulas)</option>
+                <option>Aula de revisão</option>
+              </select>
+            </div>
+            <div>
+              <label class="flabel" for="sTemaVisual">Estilo visual dos slides</label>
+              <select id="sTemaVisual">
+                <option value="oceano" selected>Oceano (verde-azulado e âmbar)</option>
+                <option value="por-do-sol">Pôr do sol (vinho e laranja)</option>
+                <option value="floresta">Floresta (verde e amarelo)</option>
+                <option value="grafite">Grafite (escuro e amarelo)</option>
+                <option value="roxo">Roxo e menta</option>
+                <option value="claro">Claro (papel, bom para imprimir)</option>
+              </select>
+            </div>
+          </div>
+
+          <label class="flabel">Exercícios nos slides — tipo</label>
+          <div class="pills">
+            <label><input type="radio" name="stipo" value="multipla" checked> Múltipla escolha</label>
+            <label><input type="radio" name="stipo" value="discursiva"> Discursivos</label>
+            <label><input type="radio" name="stipo" value="mista"> Mistos</label>
+          </div>
+          <div id="sAltsWrap">
+            <label class="flabel">Alternativas por exercício</label>
+            <div class="pills">
+              <label><input type="radio" name="salts" value="4" checked> 4 alternativas (A–D)</label>
+              <label><input type="radio" name="salts" value="5"> 5 alternativas (A–E)</label>
+            </div>
+          </div>
+
+          <label class="flabel">Nível de dificuldade</label>
+          <div class="pills">
+            <label><input type="radio" name="sdif" value="fácil"> Fácil</label>
+            <label><input type="radio" name="sdif" value="médio" checked> Médio</label>
+            <label><input type="radio" name="sdif" value="difícil"> Difícil</label>
+            <label><input type="radio" name="sdif" value="mista"> Mista (progressiva)</label>
+          </div>
+
+          <label class="flabel">Educação Especial</label>
+          <div class="pills">
+            <label><input type="radio" name="see" value="nao" checked> Não</label>
+            <label><input type="radio" name="see" value="sim"> Sim — adaptar os slides</label>
+          </div>
+          <div id="sEeWrap" class="hidden">
+            <div class="checks" id="sEeChecks">
+              <label><input type="checkbox" value="linguagem simples e direta, com frases curtas" checked><span>Linguagem simples<small>Frases curtas e vocabulário acessível</small></span></label>
+              <label><input type="checkbox" value="poucos tópicos por slide (no máximo 3), um conceito por vez" checked><span>Poucos tópicos por slide<small>No máximo 3, um conceito por vez</small></span></label>
+              <label><input type="checkbox" value="muito apoio visual: imagem ilustrativa em todos os slides de conteúdo" checked><span>Muito apoio visual<small>Imagem em todos os slides de conteúdo</small></span></label>
+              <label><input type="checkbox" value="exercícios com menos alternativas (3) e comandos curtos"><span>Exercícios mais acessíveis<small>3 alternativas e comandos curtos</small></span></label>
+              <label><input type="checkbox" id="sEeFonteMaior" value="fonte maior nos slides"><span>Fonte maior nos slides<small>Letra ampliada na apresentação</small></span></label>
+            </div>
+            <label class="flabel" for="sEeObs">Adaptações específicas (opcional)</label>
+            <input type="text" id="sEeObs" placeholder="Ex.: estudante com DI leve; usar exemplos do cotidiano">
+          </div>
+
+          <label class="flabel" for="sObs">Observações do professor (opcional)</label>
+          <textarea id="sObs" placeholder="Ex.: retomar o conteúdo da aula passada; contextualizar com a realidade da turma; preparar para a avaliação do trimestre…"></textarea>
+        </section>
+
+        <section class="card" aria-label="O que os slides devem ter">
+          <h2><span class="stepnum">2</span> O que a apresentação deve ter</h2>
+          <p class="hint">Capa, objetivos, conteúdo, resumo e encerramento entram sempre. Marque os reforços:</p>
+          <div class="checks">
+            <label><input type="checkbox" id="optImagens" checked><span>Muitas imagens ilustrativas<small>Buscadas automaticamente no Wikimedia Commons (uso livre), com crédito no slide</small></span></label>
+            <label><input type="checkbox" id="optVideos" checked><span>Sugestões de vídeo<small>Slides de vídeo com título, duração estimada e botão para buscar no YouTube</small></span></label>
+            <label><input type="checkbox" id="optNotas" checked><span>Notas do professor<small>Roteiro de fala e dicas em cada slide (tecla N na apresentação)</small></span></label>
+            <label><input type="checkbox" id="optTarefa" checked><span>Tarefa de casa no encerramento<small>Atividade concreta para fazer em casa</small></span></label>
+          </div>
+          <div class="row2">
+            <div>
+              <label class="flabel" for="optResolvidos">Exercícios resolvidos</label>
+              <input type="number" id="optResolvidos" min="0" max="10" value="2">
+            </div>
+            <div>
+              <label class="flabel" for="optPropostos">Exercícios propostos</label>
+              <input type="number" id="optPropostos" min="0" max="10" value="3">
+            </div>
+          </div>
+          <p class="hint" style="margin-top:8px">Resolvidos mostram a resolução passo a passo, um clique por vez. Propostos são interativos: a turma responde e o slide mostra se acertou, com a explicação.</p>
+          <label class="flabel">Texto nos slides</label>
+          <div class="pills">
+            <label><input type="radio" name="stexto" value="enxuto" checked> Enxuto (tópicos curtos)</label>
+            <label><input type="radio" name="stexto" value="detalhado"> Detalhado (mais explicação)</label>
+          </div>
+        </section>
+
+        <section class="card" aria-label="Gerar slides">
+          <h2><span class="stepnum">3</span> Gerar com IA</h2>
+          <p class="hint">A IA monta o roteiro da aula slide a slide; depois a aplicação busca as imagens ilustrativas. Conjuntos grandes vão em lotes, com pausa para respeitar o limite gratuito do Gemini.</p>
+          <div class="genbar">
+            <button class="btn accent" id="btnGenSlides" type="button">✦ Gerar slides da aula com IA</button>
+            <div class="progress" id="slProgress"><i></i></div>
+            <button class="btn" id="btnExampleSlides" type="button">Ver exemplo de apresentação (sem IA)</button>
+          </div>
+          <div class="status" id="slGenStatus" role="status"></div>
+
+          <details style="margin-top:16px">
+            <summary style="cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center">Modo manual — sem chave de IA</summary>
+            <p class="hint" style="margin-top:6px">1) Gere o comando e copie. 2) Cole em qualquer IA. 3) Cole a resposta aqui para importar os slides (as imagens são buscadas em seguida).</p>
+            <div style="display:flex;flex-wrap:wrap;gap:8px">
+              <button class="btn small" id="btnSlManualPrompt" type="button">Gerar comando para colar na IA</button>
+              <button class="btn small" id="btnSlCopyPrompt" type="button">Copiar comando</button>
+            </div>
+            <label class="flabel" for="slManualPrompt">Comando gerado</label>
+            <textarea id="slManualPrompt" rows="6" readonly placeholder="O comando aparece aqui…"></textarea>
+            <label class="flabel" for="slManualAnswer">Resposta da IA (JSON)</label>
+            <textarea id="slManualAnswer" rows="6" placeholder="Cole aqui a resposta da IA…"></textarea>
+            <button class="btn primary" id="btnSlImportManual" type="button" style="margin-top:10px">Importar slides da resposta</button>
+            <div class="status" id="slManualStatus" role="status"></div>
+          </details>
+        </section>
+      </div>
+
+      <div>
+        <section class="card" aria-label="Prévia dos slides" style="position:sticky;top:12px">
+          <div class="preview-head">
+            <h2>Prévia — confira e edite slide a slide</h2>
+            <span class="tag" id="slCount">0 slides</span>
+          </div>
+          <p class="hint" style="margin:0">Edite títulos e tópicos, troque as imagens, reordene ou exclua. Depois apresente em tela cheia ou baixe em PowerPoint.</p>
+          <div class="out-actions">
+            <button class="btn primary" id="btnPresent" type="button">▶ Apresentar</button>
+            <button class="btn" id="btnPptx" type="button">Baixar PowerPoint (.pptx)</button>
+            <button class="btn" id="btnDeckHtml" type="button">Baixar apresentação (.html)</button>
+            <button class="btn" id="btnDeckPrint" type="button">Imprimir / PDF</button>
+            <button class="btn" id="btnAddSlide" type="button">+ Slide em branco</button>
+            <button class="btn" id="btnSaveDeck" type="button">Salvar apresentação</button>
+            <button class="btn" id="btnToggleDeckHist" type="button">Apresentações salvas</button>
+            <button class="btn danger" id="btnClearSlides" type="button">Limpar</button>
+          </div>
+          <div class="status" id="slPreviewStatus" role="status"></div>
+          <div id="deckHistory" class="hidden"></div>
+          <div id="slPreview">
+            <div class="empty">
+              <strong>Nenhum slide ainda</strong>
+              Ajuste os filtros ao lado e clique em <b>“Gerar slides da aula com IA”</b> — ou veja o exemplo de apresentação para conhecer a tela.
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div><!-- /tabSlides -->
+
+  <p class="foot">Questões, slides, históricos e a chave ficam salvos apenas neste navegador. Confira sempre gabaritos e resoluções antes da aula — a IA pode errar.</p>
+</div>
+
+<!-- SHEET OVERLAY -->
+<div id="sheetOverlay" class="hidden" role="dialog" aria-label="Folha para impressão">
+  <div class="sheet-toolbar">
+    <span class="note" id="sheetNote">Confira a folha. Para imprimir ou salvar em PDF, aperte Ctrl+P (no celular: menu do navegador → Imprimir).</span>
+    <span style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" id="btnCloseSheet" type="button">Fechar</button>
+    </span>
+  </div>
+  <div class="sheet" id="sheetContent"></div>
+</div>
+
+<!-- APRESENTAÇÃO -->
+<div id="deckOverlay" class="hidden" role="dialog" aria-label="Apresentação de slides">
+  <div class="deck-stagewrap" id="deckStageWrap">
+    <div class="deck-stage" id="deckStage"></div>
+    <div id="deckOverview" class="hidden" style="width:100%;max-height:100%"></div>
+  </div>
+  <div id="deckNotes" class="hidden"></div>
+  <div class="deck-progress"><i id="deckProgressBar"></i></div>
+  <div class="deck-controls">
+    <button class="btn" id="btnDeckPrev" type="button">← Anterior</button>
+    <span class="counter" id="deckCounter">1 / 1</span>
+    <button class="btn" id="btnDeckNext" type="button">Próximo →</button>
+    <button class="btn" id="btnDeckOverview" type="button">▦ Todos os slides</button>
+    <button class="btn" id="btnDeckNotes" type="button">Notas (N)</button>
+    <span class="counter" id="deckTimer" title="Tempo de apresentação">00:00</span>
+    <button class="btn" id="btnDeckFullscreen" type="button">Tela cheia</button>
+    <button class="btn" id="btnDeckClose" type="button">Fechar (Esc)</button>
+  </div>
+</div>
+
+<!-- IMPRESSÃO DOS SLIDES -->
+<div id="deckPrintOverlay" class="hidden" role="dialog" aria-label="Slides para impressão">
+  <div class="sheet-toolbar">
+    <span class="note">Um slide por página. Para imprimir ou salvar em PDF: Ctrl+P (no celular: menu do navegador → Imprimir). Dica: escolha orientação paisagem.</span>
+    <span style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" id="btnCloseDeckPrint" type="button">Fechar</button>
+    </span>
+  </div>
+  <div class="deck-print" id="deckPrintContent"></div>
+</div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const LS={key:"eq_gemini_key",model:"eq_gemini_model",draft:"eq_rascunho",history:"eq_historico"};
+const LETTERS=["A","B","C","D","E","F"];
+let questions=[]; // {tipo,enunciado,alternativas[],correta,gabarito,resolucao,habilidade,dificuldade,valor}
+let busy=false;
+
+const COMPONENTES=["Matemática","Língua Portuguesa","Literatura","Língua Inglesa","Língua Espanhola","História","Geografia","Ciências","Biologia","Química","Física","Filosofia","Sociologia","Arte","Educação Física","Ensino Religioso","Soluções Matemáticas","Projeto de Vida","Tecnologia e Inovação","Eletiva","Outro (escrever)"];
+const SERIES={
+ "EF anos iniciais":["1º ano EF","2º ano EF","3º ano EF","4º ano EF","5º ano EF"],
+ "EF anos finais":["6º ano EF","7º ano EF","8º ano EF","9º ano EF"],
+ "Ensino Médio":["1ª série EM","2ª série EM","3ª série EM"],
+ "EJA":["EJA EF anos iniciais — 1º período","EJA EF anos iniciais — 2º período","EJA EF anos finais — 1º período","EJA EF anos finais — 2º período","EJA EF anos finais — 3º período","EJA EF anos finais — 4º período","EJA EM — 1º período","EJA EM — 2º período","EJA EM — 3º período"]
+};
+
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function radioVal(name){const el=document.querySelector('input[name="'+name+'"]:checked');return el?el.value:""}
+function setRadio(name,val){document.querySelectorAll('input[name="'+name+'"]').forEach(el=>el.checked=(el.value===val))}
+function showStatus(id,msg,kind){const el=$(id);el.textContent=msg;el.className="status show "+(kind||"info")}
+function hideStatus(id){$(id).className="status"}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms))}
+function fmtNum(n){return (Math.round(n*100)/100).toString().replace(".",",")}
+
+/* ---------- form state ---------- */
+function fillComponentes(){
+  $("fComponente").innerHTML=COMPONENTES.map(c=>'<option'+(c==="Matemática"?" selected":"")+'>'+esc(c)+'</option>').join("");
+}
+function fillSeries(){
+  const nivel=$("fNivel").value;
+  $("fSerie").innerHTML=(SERIES[nivel]||[]).map(s=>"<option>"+esc(s)+"</option>").join("");
+  if(nivel==="EF anos finais")$("fSerie").value="9º ano EF";
+  if(nivel==="Ensino Médio")$("fSerie").value="3ª série EM";
+}
+function componenteAtual(){
+  const c=$("fComponente").value;
+  return c.startsWith("Outro")?($("fComponenteOutro").value.trim()||"Outro componente"):c;
+}
+function collectFilters(){
+  const ee=radioVal("ee")==="sim";
+  const adapt=[];
+  if(ee)document.querySelectorAll("#eeChecks input:checked").forEach(c=>adapt.push(c.value));
+  return{
+    qtd:Math.max(1,Math.min(50,parseInt($("fQtd").value,10)||10)),
+    nivel:$("fNivel").value, serie:$("fSerie").value, componente:componenteAtual(),
+    tema:$("fTema").value.trim(), bncc:$("fBncc").value.trim(),
+    tipo:radioVal("tipo"), alts:parseInt(radioVal("alts"),10)||4,
+    dificuldade:radioVal("dif"), ee:ee, adaptacoes:adapt, eeObs:$("fEeObs").value.trim(),
+    obs:$("fObs").value.trim(), fonteMaior:ee&&$("eeFonteMaior").checked
+  };
+}
+function collectHeader(){
+  return{
+    tipo:radioVal("htipo"), escola:$("hEscola").value.trim(), professor:$("hProfessor").value.trim(),
+    turma:$("hTurma").value.trim(), data:$("hData").value, trimestre:$("hTrimestre").value,
+    valorTotal:parseFloat($("hValorTotal").value)||0, instrucoes:$("hInstrucoes").value.trim()
+  };
+}
+function applyFilters(f){
+  if(!f)return;
+  $("fQtd").value=f.qtd||10; $("fNivel").value=f.nivel||"EF anos finais"; fillSeries();
+  if(f.serie)$("fSerie").value=f.serie;
+  if(COMPONENTES.includes(f.componente)){$("fComponente").value=f.componente}
+  else{$("fComponente").value="Outro (escrever)";$("fComponenteOutro").value=f.componente||""}
+  $("fTema").value=f.tema||""; $("fBncc").value=f.bncc||"";
+  setRadio("tipo",f.tipo||"multipla"); setRadio("alts",String(f.alts||4));
+  setRadio("dif",f.dificuldade||"médio"); setRadio("ee",f.ee?"sim":"nao");
+  $("fEeObs").value=f.eeObs||""; $("fObs").value=f.obs||"";
+  syncFormVisibility();
+}
+function applyHeader(h){
+  if(!h)return;
+  setRadio("htipo",h.tipo||"Atividade");
+  $("hEscola").value=h.escola||""; $("hProfessor").value=h.professor||"";
+  $("hTurma").value=h.turma||""; $("hData").value=h.data||""; $("hTrimestre").value=h.trimestre||"";
+  $("hValorTotal").value=h.valorTotal||10; if(h.instrucoes)$("hInstrucoes").value=h.instrucoes;
+  syncFormVisibility();
+}
+function syncFormVisibility(){
+  $("outroCompWrap").classList.toggle("hidden",!$("fComponente").value.startsWith("Outro"));
+  $("eeWrap").classList.toggle("hidden",radioVal("ee")!=="sim");
+  $("altsWrap").classList.toggle("hidden",radioVal("tipo")==="discursiva");
+  const av=radioVal("htipo")==="Avaliação";
+  $("valorTotalWrap").classList.toggle("hidden",!av);
+  $("instrucoesWrap").classList.toggle("hidden",!av);
+  updateValorPorQ();
+}
+function valorPorQuestao(){
+  const h=collectHeader(); const n=questions.length||collectFilters().qtd;
+  return h.tipo==="Avaliação"&&n>0?h.valorTotal/n:0;
+}
+function updateValorPorQ(){
+  const el=$("valorPorQ"); const h=collectHeader();
+  if(h.tipo!=="Avaliação"){el.classList.add("hidden");return}
+  const n=questions.length||collectFilters().qtd;
+  el.textContent="Valor por questão: "+fmtNum(h.valorTotal/Math.max(1,n))+" ponto(s)  ("+fmtNum(h.valorTotal)+" ÷ "+n+" questões). Você pode ajustar o valor de cada questão na prévia.";
+  el.classList.remove("hidden");
+}
+
+/* ---------- prompt ---------- */
+function buildPrompt(f,count,extra){
+  const tipoTxt=f.tipo==="multipla"?"todas de múltipla escolha, com "+f.alts+" alternativas cada"
+    :f.tipo==="discursiva"?"todas discursivas (resposta aberta)"
+    :"mistas: metade de múltipla escolha (com "+f.alts+" alternativas) e metade discursivas, alternando os tipos";
+  const difTxt=f.dificuldade==="mista"?"dificuldade mista e progressiva: comece fácil, passe pelo médio e termine difícil"
+    :"nível de dificuldade "+f.dificuldade;
+  let p="Você é um elaborador experiente de questões escolares brasileiras, alinhado à BNCC.\n";
+  p+="Elabore exatamente "+count+" questões de "+f.componente+" para "+f.serie+" ("+f.nivel+").\n";
+  p+="Tema/conteúdo: "+(f.tema||"conteúdo típico da série, variando os assuntos")+".\n";
+  p+="Tipo: "+tipoTxt+". Dificuldade: "+difTxt+".\n";
+  if(f.bncc)p+="Habilidade BNCC a contemplar: "+f.bncc+".\n";
+  else p+="Indique em cada questão a habilidade BNCC correspondente (código e descrição breve).\n";
+  if(f.ee){
+    p+="IMPORTANTE — questões adaptadas para estudantes da Educação Especial";
+    if(f.adaptacoes.length)p+=", com: "+f.adaptacoes.filter(a=>!a.startsWith("fonte maior")).join("; ");
+    p+=".";
+    if(f.eeObs)p+=" "+f.eeObs+".";
+    p+=" Mantenha o conteúdo da série, mas com acessibilidade cognitiva e comandos claros.\n";
+  }
+  if(f.obs)p+="Observações do professor: "+f.obs+"\n";
+  if(extra)p+=extra+"\n";
+  p+="Regras: questões originais e variadas, sem repetir enunciados; alternativas plausíveis, sem “todas as anteriores”; "
+    +"apenas UMA alternativa correta; confira os cálculos e fatos antes de responder; português brasileiro correto.\n";
+  p+="Responda SOMENTE com JSON válido, sem markdown e sem texto fora do JSON, neste formato exato:\n";
+  p+='{"questoes":[{"tipo":"multipla_escolha","enunciado":"...","alternativas":["...","..."],"gabarito":"B","resolucao":"explicação passo a passo da resposta","habilidade":"EF09MA09 — descrição breve","dificuldade":"médio"}]}\n';
+  p+='Para questão discursiva use "tipo":"discursiva","alternativas":[],"gabarito":"resposta esperada completa".';
+  return p;
+}
+
+/* ---------- Gemini ---------- */
+function getKey(){return localStorage.getItem(LS.key)||""}
+function getModel(){return localStorage.getItem(LS.model)||""}
+function refreshKeyStatus(){
+  const has=!!getKey();
+  $("keyDot").className="dot"+(has?" on":"");
+  $("keyStatusText").textContent=has?("IA configurada"+(getModel()?" · "+getModel():"")):"IA não configurada";
+}
+function erroPtBr(status,bodyText){
+  let detail="";
+  try{const j=JSON.parse(bodyText);detail=(j.error&&j.error.message)||""}catch(e){}
+  if(status===400)return "A chave foi recusada (erro 400). Confira se copiou a chave inteira, sem espaços. "+detail;
+  if(status===401||status===403)return "Acesso negado (erro "+status+"). A chave pode estar inválida ou sem permissão para o Gemini. Gere uma nova chave no Google AI Studio e cole aqui. "+detail;
+  if(status===404)return "Modelo não encontrado (erro 404). Clique em “Testar chave” para escolher um modelo disponível. "+detail;
+  if(status===429)return "Limite gratuito do Gemini atingido (erro 429). Aguarde alguns minutos e tente de novo — ou gere menos questões por vez.";
+  if(status>=500)return "O Gemini está instável agora (erro "+status+"). Tente novamente em instantes.";
+  return "Erro "+status+" ao falar com o Gemini. "+detail;
+}
+async function listFlashModels(key){
+  const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200",{headers:{"x-goog-api-key":key}});
+  if(!r.ok)throw new Error(erroPtBr(r.status,await r.text()));
+  const j=await r.json();
+  const models=(j.models||[]).filter(m=>
+    (m.supportedGenerationMethods||[]).includes("generateContent") &&
+    /flash/i.test(m.name) && !/image|tts|audio|live/i.test(m.name));
+  const ver=m=>{const x=/gemini-(\d+(?:\.\d+)?)/i.exec(m.name);return x?parseFloat(x[1]):0};
+  models.sort((a,b)=>{
+    const pa=/preview|exp/i.test(a.name)?1:0, pb=/preview|exp/i.test(b.name)?1:0;
+    if(pa!==pb)return pa-pb;
+    if(ver(b)!==ver(a))return ver(b)-ver(a);
+    const la=/lite/i.test(a.name)?1:0, lb=/lite/i.test(b.name)?1:0;
+    return la-lb;
+  });
+  return models.map(m=>m.name.replace(/^models\//,""));
+}
+async function testKey(){
+  const key=$("apiKey").value.trim()||getKey();
+  if(!key){showStatus("configStatus","Cole a chave do Gemini primeiro.","err");return}
+  showStatus("configStatus","Testando a chave e listando os modelos Flash disponíveis…","info");
+  try{
+    const models=await listFlashModels(key);
+    if(!models.length)throw new Error("A chave funcionou, mas nenhum modelo Flash foi liberado para ela.");
+    $("modelSelect").innerHTML=models.map(m=>"<option>"+esc(m)+"</option>").join("");
+    $("modelSelect").value=models[0];
+    localStorage.setItem(LS.key,key); localStorage.setItem(LS.model,models[0]);
+    $("apiKey").value=key; refreshKeyStatus();
+    showStatus("configStatus","Chave válida! Modelo escolhido automaticamente: "+models[0]+" (Flash mais novo). Se quiser, troque no campo de modelo. A chave ficou salva só neste navegador.","ok");
+  }catch(e){
+    showStatus("configStatus",e.message==="Failed to fetch"?"Sem conexão com a internet ou o navegador bloqueou a chamada. Verifique a rede e tente de novo.":e.message,"err");
+  }
+}
+async function callGemini(prompt,statusId){
+  const key=getKey(); let model=getModel();
+  if(!key)throw new Error("Configure a chave do Gemini em “Configuração da IA” — ou use o modo manual.");
+  if(!model){const ms=await listFlashModels(key);model=ms[0];localStorage.setItem(LS.model,model);refreshKeyStatus()}
+  const url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent";
+  let attempt=0;
+  while(true){
+    attempt++;
+    let r;
+    try{
+      r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({
+        contents:[{parts:[{text:prompt}]}],
+        generationConfig:{temperature:0.7,responseMimeType:"application/json"}
+      })});
+    }catch(e){throw new Error("Sem conexão com a internet. Verifique a rede e tente de novo.")}
+    if(r.ok){
+      const j=await r.json();
+      const cand=(j.candidates||[])[0];
+      const text=cand&&cand.content&&cand.content.parts?cand.content.parts.map(p=>p.text||"").join(""):"";
+      if(!text)throw new Error("A IA respondeu vazio (pode ter sido bloqueado por filtro de segurança). Ajuste o tema/observações e tente de novo.");
+      return text;
+    }
+    const body=await r.text();
+    if(r.status===429&&attempt<=3){
+      let wait=20*attempt;
+      try{const j=JSON.parse(body);const d=((j.error||{}).details||[]).find(x=>x.retryDelay);
+        if(d)wait=Math.min(90,Math.max(10,parseInt(d.retryDelay,10)||wait));}catch(e){}
+      for(let s=wait;s>0;s--){
+        showStatus(statusId,"Limite gratuito atingido (429). Aguardando "+s+"s para tentar de novo automaticamente (tentativa "+(attempt+1)+" de 4)…","info");
+        await sleep(1000);
+      }
+      continue;
+    }
+    throw new Error(erroPtBr(r.status,body));
+  }
+}
+function parseQuestionsJson(text){
+  let t=String(text).trim().replace(/^```(?:json)?/i,"").replace(/```$/,"").trim();
+  const start=t.indexOf("{"), end=t.lastIndexOf("}");
+  if(start>=0&&end>start)t=t.slice(start,end+1);
+  const j=JSON.parse(t);
+  const arr=Array.isArray(j)?j:(j.questoes||j.questions||[]);
+  if(!Array.isArray(arr)||!arr.length)throw new Error("Não encontrei questões no JSON retornado.");
+  return arr.map(normalizeQuestion).filter(q=>q.enunciado);
+}
+function normalizeQuestion(q){
+  const alts=Array.isArray(q.alternativas)?q.alternativas.map(a=>String(a).replace(/^[A-Ea-e][).]\s*/,"")):[];
+  const tipo=(q.tipo==="discursiva"||alts.length<2)?"discursiva":"multipla_escolha";
+  let correta=null, gabarito=String(q.gabarito==null?"":q.gabarito);
+  if(tipo==="multipla_escolha"){
+    const letter=/^[A-Ea-e]$/.test(gabarito.trim())?gabarito.trim().toUpperCase():null;
+    if(letter)correta=LETTERS.indexOf(letter);
+    else{const idx=alts.findIndex(a=>a.trim().toLowerCase()===gabarito.trim().toLowerCase());if(idx>=0)correta=idx}
+    if(correta===null||correta>=alts.length)correta=0;
+    gabarito=LETTERS[correta];
+  }
+  return{tipo:tipo,enunciado:String(q.enunciado||"").trim(),alternativas:tipo==="discursiva"?[]:alts,
+    correta:correta,gabarito:gabarito,resolucao:String(q.resolucao||q.comentario||""),
+    habilidade:String(q.habilidade||""),dificuldade:String(q.dificuldade||""),
+    valor:(typeof q.valor==="number"?q.valor:null)};
+}
+
+/* ---------- generation ---------- */
+async function generate(){
+  if(busy)return;
+  const f=collectFilters();
+  if(!getKey()){
+    $("configPanel").classList.remove("hidden");
+    showStatus("genStatus","Falta a chave do Gemini. Cole a chave em “Configuração da IA” (acima) e clique em “Testar chave” — ou use o modo manual logo abaixo.","err");
+    window.scrollTo({top:0,behavior:"smooth"});return;
+  }
+  busy=true;$("btnGenerate").disabled=true;hideStatus("previewStatus");
+  const batches=[];let left=f.qtd;
+  while(left>0){const n=Math.min(10,left);batches.push(n);left-=n}
+  const collected=[];const bar=$("genProgress");bar.classList.add("show");
+  try{
+    for(let i=0;i<batches.length;i++){
+      showStatus("genStatus","Gerando lote "+(i+1)+" de "+batches.length+" ("+batches[i]+" questões)…","info");
+      bar.querySelector("i").style.width=Math.round(i/batches.length*100)+"%";
+      const extra=collected.length?("Não repita estes enunciados já gerados: "+collected.map(q=>q.enunciado.slice(0,80)).join(" | ")):"";
+      const text=await callGemini(buildPrompt(f,batches[i],extra),"genStatus");
+      collected.push(...parseQuestionsJson(text));
+      bar.querySelector("i").style.width=Math.round((i+1)/batches.length*100)+"%";
+      if(i<batches.length-1){
+        for(let s=5;s>0;s--){showStatus("genStatus","Lote "+(i+1)+" pronto ("+collected.length+" questões). Pausa de "+s+"s para respeitar o limite gratuito…","info");await sleep(1000)}
+      }
+    }
+    questions=collected.slice(0,f.qtd);
+    assignValues();renderPreview();saveDraft();updateValorPorQ();
+    showStatus("genStatus","Pronto: "+questions.length+" questões geradas. Confira e edite na prévia antes de imprimir — principalmente o gabarito.","ok");
+  }catch(e){
+    if(collected.length){questions=collected;assignValues();renderPreview();saveDraft()}
+    showStatus("genStatus",e.message+(collected.length?" As "+collected.length+" questões já geradas foram mantidas na prévia.":""),"err");
+  }finally{
+    busy=false;$("btnGenerate").disabled=false;
+    setTimeout(()=>{bar.classList.remove("show");bar.querySelector("i").style.width="0"},600);
+  }
+}
+function assignValues(){
+  const v=valorPorQuestao();
+  questions.forEach(q=>{if(q.valor===null||q.valor===undefined)q.valor=Math.round(v*100)/100});
+}
+function ensureValues(){
+  const h=collectHeader();
+  if(h.tipo!=="Avaliação"||!questions.length)return;
+  const soma=questions.reduce((s,q)=>s+(q.valor||0),0);
+  if(soma<=0){const v=Math.round((h.valorTotal/questions.length)*100)/100;
+    questions.forEach(q=>q.valor=v)}
+}
+async function regenerateOne(idx){
+  if(busy)return;
+  if(!getKey()){showStatus("previewStatus","Para regenerar é preciso a chave do Gemini configurada. No modo manual, edite a questão à mão ou gere um novo conjunto.","err");return}
+  busy=true;
+  showStatus("previewStatus","Regenerando a questão "+(idx+1)+"…","info");
+  try{
+    const f=collectFilters();const old=questions[idx];
+    const f1=Object.assign({},f,{tipo:old.tipo==="discursiva"?"discursiva":"multipla"});
+    const text=await callGemini(buildPrompt(f1,1,"Gere uma questão DIFERENTE desta, sobre o mesmo tema: "+old.enunciado),"previewStatus");
+    const novas=parseQuestionsJson(text);
+    if(novas.length){novas[0].valor=old.valor;questions[idx]=novas[0]}
+    renderPreview();saveDraft();
+    showStatus("previewStatus","Questão "+(idx+1)+" regenerada. Confira o gabarito.","ok");
+  }catch(e){showStatus("previewStatus",e.message,"err")}
+  finally{busy=false}
+}
+function shuffleAlts(q){
+  if(q.tipo!=="multipla_escolha")return;
+  const correctText=q.alternativas[q.correta];
+  for(let i=q.alternativas.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[q.alternativas[i],q.alternativas[j]]=[q.alternativas[j],q.alternativas[i]]}
+  q.correta=q.alternativas.indexOf(correctText);q.gabarito=LETTERS[q.correta];
+}
+
+/* ---------- preview ---------- */
+function renderPreview(){
+  ensureValues();
+  const wrap=$("preview");
+  $("qCount").textContent=questions.length+(questions.length===1?" questão":" questões");
+  if(!questions.length){
+    wrap.innerHTML='<div class="empty"><strong>Nenhuma questão ainda</strong>Ajuste os filtros ao lado e clique em <b>“Gerar questões com IA”</b> — ou veja o exemplo de prévia para conhecer a tela.</div>';
+    return;
+  }
+  const h=collectHeader();const f=collectFilters();
+  wrap.innerHTML=questions.map((q,i)=>{
+    const alts=q.tipo==="multipla_escolha"?q.alternativas.map((a,j)=>
+      '<div class="altrow'+(j===q.correta?" is-correct":"")+'"><span class="letter">'+LETTERS[j]+')</span>'+
+      '<input type="text" data-alt="'+i+':'+j+'" value="'+esc(a)+'" aria-label="Alternativa '+LETTERS[j]+' da questão '+(i+1)+'">'+
+      '<label class="correct"><input type="radio" name="correta'+i+'" data-correct="'+i+':'+j+'"'+(j===q.correta?" checked":"")+'> correta</label></div>'
+    ).join(""):"";
+    return '<article class="qcard" data-q="'+i+'">'+
+      '<div class="qhead"><span class="qnum">Questão '+(i+1)+'</span>'+
+      '<span class="tag">'+(q.tipo==="discursiva"?"Discursiva":"Múltipla escolha")+'</span>'+
+      (q.dificuldade?'<span class="tag">'+esc(q.dificuldade)+'</span>':"")+
+      (f.ee?'<span class="tag ee">Educação Especial</span>':"")+
+      (h.tipo==="Avaliação"?'<label style="font-size:12.5px;font-weight:700;color:var(--muted)">Valor <input type="number" class="valinput" step="0.1" min="0" data-valor="'+i+'" value="'+(q.valor==null?"":q.valor)+'"></label>':"")+
+      '<span class="qtools">'+
+        (q.tipo==="multipla_escolha"?'<button class="btn small" type="button" data-act="shuffle" data-i="'+i+'">Embaralhar</button>':"")+
+        '<button class="btn small" type="button" data-act="regen" data-i="'+i+'">Regenerar</button>'+
+        '<button class="btn small" type="button" data-act="up" data-i="'+i+'" aria-label="Mover para cima">↑</button>'+
+        '<button class="btn small" type="button" data-act="down" data-i="'+i+'" aria-label="Mover para baixo">↓</button>'+
+        '<button class="btn small danger" type="button" data-act="del" data-i="'+i+'">Excluir</button>'+
+      '</span></div>'+
+      '<textarea class="enun" data-enun="'+i+'" aria-label="Enunciado da questão '+(i+1)+'">'+esc(q.enunciado)+'</textarea>'+
+      alts+
+      '<details class="gab"><summary>Gabarito, resolução e habilidade (só do professor)</summary>'+
+      (q.tipo==="discursiva"?'<label class="flabel">Resposta esperada</label><textarea data-gab="'+i+'">'+esc(q.gabarito)+'</textarea>':"")+
+      '<label class="flabel">Resolução / comentário</label><textarea data-res="'+i+'">'+esc(q.resolucao)+'</textarea>'+
+      '<label class="flabel">Habilidade BNCC</label><input type="text" data-hab="'+i+'" value="'+esc(q.habilidade)+'">'+
+      '</details></article>';
+  }).join("");
+}
+$("preview").addEventListener("input",e=>{
+  const t=e.target;
+  if(t.dataset.enun!==undefined)questions[+t.dataset.enun].enunciado=t.value;
+  else if(t.dataset.alt){const[i,j]=t.dataset.alt.split(":").map(Number);questions[i].alternativas[j]=t.value}
+  else if(t.dataset.gab!==undefined)questions[+t.dataset.gab].gabarito=t.value;
+  else if(t.dataset.res!==undefined)questions[+t.dataset.res].resolucao=t.value;
+  else if(t.dataset.hab!==undefined)questions[+t.dataset.hab].habilidade=t.value;
+  else if(t.dataset.valor!==undefined)questions[+t.dataset.valor].valor=parseFloat(t.value)||0;
+  else return;
+  saveDraft();
+});
+$("preview").addEventListener("change",e=>{
+  const t=e.target;
+  if(t.dataset.correct){const[i,j]=t.dataset.correct.split(":").map(Number);
+    questions[i].correta=j;questions[i].gabarito=LETTERS[j];renderPreview();saveDraft()}
+});
+$("preview").addEventListener("click",e=>{
+  const b=e.target.closest("[data-act]");if(!b)return;
+  const i=+b.dataset.i, act=b.dataset.act;
+  if(act==="del"){questions.splice(i,1)}
+  else if(act==="shuffle"){shuffleAlts(questions[i])}
+  else if(act==="up"&&i>0){[questions[i-1],questions[i]]=[questions[i],questions[i-1]]}
+  else if(act==="down"&&i<questions.length-1){[questions[i+1],questions[i]]=[questions[i],questions[i+1]]}
+  else if(act==="regen"){regenerateOne(i);return}
+  renderPreview();saveDraft();updateValorPorQ();
+});
+
+/* ---------- sheet (print / word) ---------- */
+function dataFmt(iso){
+  if(!iso)return "____/____/________";
+  const[a,m,d]=iso.split("-");return d+"/"+m+"/"+a;
+}
+function sheetHtml(mode){ // mode: prova | gabarito
+  ensureValues();
+  const h=collectHeader(), f=collectFilters();
+  const titulo=(h.tipo==="Avaliação"?"Avaliação":"Atividade")+" de "+f.componente+(mode==="gabarito"?" — Gabarito do professor":"");
+  const sub=[f.serie,f.nivel].filter(Boolean).join(" · ")+(f.tema?" · "+f.tema:"")+(f.ee?" · Educação Especial (adaptada)":"");
+  let dados='<table class="dados"><tr>'+
+    '<td style="width:55%">Estudante: <span class="linha" style="min-width:230px">&nbsp;</span></td>'+
+    '<td>Turma: '+(esc(h.turma)||'<span class="linha" style="min-width:90px">&nbsp;</span>')+'</td>'+
+    '<td>Data: '+dataFmt(h.data)+'</td></tr><tr>'+
+    '<td>Professor(a): '+esc(h.professor)+'</td>'+
+    '<td>'+(h.trimestre?esc(h.trimestre):"")+'</td>'+
+    (h.tipo==="Avaliação"
+      ?'<td>Valor: <b>'+fmtNum(h.valorTotal)+' pontos</b> &nbsp; Nota: <span class="linha" style="min-width:60px">&nbsp;</span></td>'
+      :'<td></td>')+
+    '</tr></table>';
+  let instr="";
+  if(h.tipo==="Avaliação"&&h.instrucoes&&mode==="prova")
+    instr='<div class="instrucoes"><strong>Instruções</strong><br>'+esc(h.instrucoes).replace(/\n/g,"<br>")+'</div>';
+  const qs=questions.map((q,i)=>{
+    const valor=h.tipo==="Avaliação"&&q.valor!=null?' <span class="valor">('+fmtNum(q.valor)+' ponto'+(q.valor===1?"":"s")+')</span>':"";
+    let body='<div class="questao"><div class="enunciado"><b>'+(i+1)+'.</b> '+esc(q.enunciado).replace(/\n/g,"<br>")+valor+'</div>';
+    if(q.tipo==="multipla_escolha"){
+      body+='<ol class="alts">'+q.alternativas.map((a,j)=>
+        '<li>'+(mode==="gabarito"&&j===q.correta?"<b>":"")+LETTERS[j]+") "+esc(a)+(mode==="gabarito"&&j===q.correta?" ✓</b>":"")+'</li>').join("")+"</ol>";
+    }else if(mode==="prova"){
+      body+='<div class="resplines"><div></div><div></div><div></div><div></div></div>';
+    }
+    if(mode==="gabarito"){
+      body+='<div class="gabarito-box"><b>Gabarito:</b> '+(q.tipo==="multipla_escolha"?LETTERS[q.correta]:esc(q.gabarito))+
+        (q.resolucao?'<br><b>Resolução:</b> '+esc(q.resolucao).replace(/\n/g,"<br>"):"")+
+        (q.habilidade?'<br><b>Habilidade:</b> '+esc(q.habilidade):"")+'</div>';
+    }
+    return body+"</div>";
+  }).join("");
+  return '<div class="cab"><div class="escola">'+esc(h.escola||"Escola")+'</div>'+
+    '<div class="titulo">'+esc(titulo)+'</div><div class="sub">'+esc(sub)+'</div></div>'+
+    dados+instr+qs+
+    '<div class="rodape">'+(mode==="gabarito"?"Gabarito do professor — não entregar aos estudantes.":"Boa "+(h.tipo==="Avaliação"?"avaliação":"atividade")+"!")+'</div>';
+}
+function requireQuestions(){
+  if(questions.length)return true;
+  showStatus("previewStatus","Ainda não há questões. Gere com a IA, importe pelo modo manual ou veja o exemplo.","err");
+  return false;
+}
+function openSheet(mode){
+  if(!requireQuestions())return;
+  const f=collectFilters();
+  $("sheetContent").className="sheet"+(f.fonteMaior?" fonte-grande":"");
+  $("sheetContent").innerHTML=sheetHtml(mode);
+  $("sheetNote").textContent=mode==="gabarito"
+    ?"Gabarito do professor, com resoluções. Para imprimir ou salvar em PDF: Ctrl+P (no celular: menu do navegador → Imprimir)."
+    :"Folha do estudante, sem gabarito. Para imprimir ou salvar em PDF: Ctrl+P (no celular: menu do navegador → Imprimir).";
+  $("sheetOverlay").classList.remove("hidden");
+  $("sheetOverlay").scrollTop=0;
+}
+function downloadWord(mode){
+  if(!requireQuestions())return;
+  const f=collectFilters(), h=collectHeader();
+  const fonte=f.fonteMaior?"14pt":"11.5pt";
+  const html='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8">'+
+    '<style>body{font-family:Arial,sans-serif;font-size:'+fonte+';line-height:1.5}'+
+    '.cab{text-align:center;border-bottom:2.5px solid #111;padding-bottom:10px;margin-bottom:12px}'+
+    '.escola{font-size:13pt;font-weight:bold;text-transform:uppercase}.titulo{font-size:15pt;font-weight:bold;text-transform:uppercase}'+
+    'table.dados{width:100%}table.dados td{padding:3px 6px 3px 0}.linha{border-bottom:1px solid #555}'+
+    '.instrucoes{border:1px solid #888;padding:8px 12px;margin-bottom:16px}'+
+    '.questao{margin-bottom:18px}ol.alts{list-style:none;padding-left:22px}ol.alts li{margin:3px 0}'+
+    '.resplines div{border-bottom:1px solid #bbb;height:26px}'+
+    '.gabarito-box{background:#f2f6f3;border:1px solid #9db8a6;padding:8px 12px;margin-top:6px}'+
+    '.rodape{margin-top:26px;border-top:1px solid #999;padding-top:8px;font-size:9.5pt;color:#444;text-align:center}</style></head><body>'+
+    sheetHtml(mode)+'</body></html>';
+  const name=(h.tipo+"-"+f.componente+(mode==="gabarito"?"-gabarito":"")).toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-")+".doc";
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob(["\ufeff"+html],{type:"application/msword"}));
+  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  showStatus("previewStatus","Arquivo Word baixado: "+name+" — abre no Word, LibreOffice ou Google Docs para editar.","ok");
+}
+
+/* ---------- history / draft / backup ---------- */
+function saveDraft(){
+  try{localStorage.setItem(LS.draft,JSON.stringify({filters:collectFilters(),header:collectHeader(),questions:questions}))}catch(e){}
+}
+function loadDraft(){
+  try{const d=JSON.parse(localStorage.getItem(LS.draft)||"null");
+    if(d){applyFilters(d.filters);applyHeader(d.header);questions=d.questions||[];renderPreview()}
+  }catch(e){}
+}
+function getHistory(){try{return JSON.parse(localStorage.getItem(LS.history)||"[]")}catch(e){return[]}}
+function setHistory(h){localStorage.setItem(LS.history,JSON.stringify(h));renderHistory()}
+function setTitle(f,h){return h.tipo+" de "+f.componente+(f.tema?" — "+f.tema:"")+" ("+f.serie+")"}
+function renderHistory(){
+  const hist=getHistory();const wrap=$("historyList");
+  if(!hist.length){wrap.innerHTML='<p class="hint" style="margin-top:12px">Nenhum conjunto salvo ainda.</p>';return}
+  wrap.innerHTML=hist.map((s,i)=>
+    '<div class="hist-item"><div><strong>'+esc(s.title)+'</strong><div class="meta">'+
+    s.questions.length+' questões · salvo em '+new Date(s.savedAt).toLocaleString("pt-BR")+'</div></div>'+
+    '<span style="display:flex;gap:6px;flex-wrap:wrap">'+
+    '<button class="btn small" type="button" data-hist="open" data-i="'+i+'">Reabrir</button>'+
+    '<button class="btn small" type="button" data-hist="dup" data-i="'+i+'">Duplicar</button>'+
+    '<button class="btn small danger" type="button" data-hist="del" data-i="'+i+'">Excluir</button></span></div>'
+  ).join("");
+}
+$("historyList").addEventListener("click",e=>{
+  const b=e.target.closest("[data-hist]");if(!b)return;
+  const hist=getHistory();const i=+b.dataset.i;const s=hist[i];if(!s)return;
+  if(b.dataset.hist==="open"){
+    applyFilters(s.filters);applyHeader(s.header);questions=JSON.parse(JSON.stringify(s.questions));
+    renderPreview();saveDraft();updateValorPorQ();
+    showStatus("historyStatus","Conjunto reaberto na prévia: "+s.title,"ok");
+  }else if(b.dataset.hist==="dup"){
+    const copy=JSON.parse(JSON.stringify(s));copy.title=s.title+" (cópia)";copy.savedAt=Date.now();
+    hist.unshift(copy);setHistory(hist);showStatus("historyStatus","Conjunto duplicado.","ok");
+  }else if(b.dataset.hist==="del"){
+    hist.splice(i,1);setHistory(hist);showStatus("historyStatus","Conjunto excluído do histórico.","ok");
+  }
+});
+function downloadJson(obj,name){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:"application/json"}));
+  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+
+/* ---------- example (simulated AI answer) ---------- */
+function loadExample(){
+  const simulated=JSON.stringify({questoes:[
+    {tipo:"multipla_escolha",enunciado:"(Exemplo) Resolva a equação 3x + 5 = 20. O valor de x é:",alternativas:["3","5","15","25"],gabarito:"B",resolucao:"3x = 20 − 5 = 15, logo x = 15 ÷ 3 = 5.",habilidade:"EF07MA18 — resolver equações do 1º grau",dificuldade:"fácil"},
+    {tipo:"multipla_escolha",enunciado:"(Exemplo) Um produto custava R$ 80,00 e teve desconto de 25%. Qual é o preço final?",alternativas:["R$ 55,00","R$ 60,00","R$ 65,00","R$ 20,00"],gabarito:"B",resolucao:"25% de 80 = 20. Preço final: 80 − 20 = R$ 60,00.",habilidade:"EF09MA05 — porcentagens",dificuldade:"médio"},
+    {tipo:"discursiva",enunciado:"(Exemplo) Explique, com suas palavras, o que significa dizer que duas grandezas são diretamente proporcionais e dê um exemplo do cotidiano.",alternativas:[],gabarito:"São diretamente proporcionais quando, ao multiplicar uma por um número, a outra é multiplicada pelo mesmo número (razão constante). Exemplo: preço total e quantidade de pães comprados.",resolucao:"Avaliar a ideia de razão constante e a coerência do exemplo.",habilidade:"EF09MA08 — proporcionalidade",dificuldade:"médio"}
+  ]});
+  questions=parseQuestionsJson(simulated);
+  assignValues();renderPreview();saveDraft();updateValorPorQ();
+  showStatus("genStatus","Exemplo carregado na prévia (resposta simulada, sem IA). Edite, embaralhe, imprima a folha e o gabarito para conhecer as saídas. Depois gere as suas questões de verdade.","ok");
+}
+
+
+/* ================= SLIDES DE AULA ================= */
+const SLS={draft:"eq_slides_rascunho",history:"eq_slides_historico",tab:"eq_aba"};
+let slides=[]; // {tipo,titulo,topicos[],texto,destaque,imagemBusca,imagemBusca2,imagemLegenda,imagem,imagem2,imagemCandidatos[],video,exercicio,notas}
+let slidesBusy=false, slidesTouched=false;
+const SLIDE_TIPOS={capa:"Capa",objetivo:"Objetivos",conteudo:"Conteúdo",video:"Vídeo",resolvido:"Exercício resolvido",
+  proposto:"Exercício proposto",resumo:"Resumo",encerramento:"Encerramento"};
+const DECK_THEMES={oceano:{bg:"0B3B42",ink:"F2F8F8",accent:"F0A51F",accent2:"2A9DAB"},
+  "por-do-sol":{bg:"3D1635",ink:"FDF3EC",accent:"FF8A3D",accent2:"E84E7A"},
+  floresta:{bg:"17351F",ink:"F0F7EE",accent:"F2C531",accent2:"57A85E"},
+  grafite:{bg:"1C1F24",ink:"F5F5F2",accent:"FFD21F",accent2:"8B93A1"},
+  roxo:{bg:"2B1A52",ink:"F4F0FF",accent:"3FD6C5",accent2:"8B6FE8"},
+  claro:{bg:"F7F4EC",ink:"1E2A30",accent:"C96A12",accent2:"0C5A63"}};
+
+function fillSlideSelects(){
+  $("sComponente").innerHTML=COMPONENTES.map(c=>'<option'+(c==="Matemática"?" selected":"")+'>'+esc(c)+'</option>').join("");
+  fillSlideSeries();
+}
+function fillSlideSeries(){
+  const nivel=$("sNivel").value;
+  $("sSerie").innerHTML=(SERIES[nivel]||[]).map(s=>"<option>"+esc(s)+"</option>").join("");
+  if(nivel==="EF anos finais")$("sSerie").value="9º ano EF";
+  if(nivel==="Ensino Médio")$("sSerie").value="3ª série EM";
+}
+function slideComponenteAtual(){
+  const c=$("sComponente").value;
+  return c.startsWith("Outro")?($("sComponenteOutro").value.trim()||"Outro componente"):c;
+}
+function collectSlideFilters(){
+  const ee=radioVal("see")==="sim";
+  const adapt=[];
+  if(ee)document.querySelectorAll("#sEeChecks input:checked").forEach(c=>adapt.push(c.value));
+  return{
+    qtd:Math.max(8,Math.min(40,parseInt($("sQtd").value,10)||14)),
+    nivel:$("sNivel").value, serie:$("sSerie").value, componente:slideComponenteAtual(),
+    tema:$("sTema").value.trim(), bncc:$("sBncc").value.trim(),
+    duracao:$("sDuracao").value, temaVisual:$("sTemaVisual").value,
+    tipo:radioVal("stipo"), alts:parseInt(radioVal("salts"),10)||4,
+    dificuldade:radioVal("sdif"), ee:ee, adaptacoes:adapt, eeObs:$("sEeObs").value.trim(),
+    obs:$("sObs").value.trim(), fonteMaior:ee&&$("sEeFonteMaior").checked,
+    imagens:$("optImagens").checked, videos:$("optVideos").checked,
+    notas:$("optNotas").checked, tarefa:$("optTarefa").checked,
+    resolvidos:Math.max(0,Math.min(10,parseInt($("optResolvidos").value,10)||0)),
+    propostos:Math.max(0,Math.min(10,parseInt($("optPropostos").value,10)||0)),
+    texto:radioVal("stexto")
+  };
+}
+function applySlideFilters(f){
+  if(!f)return;
+  $("sQtd").value=f.qtd||14; $("sNivel").value=f.nivel||"EF anos finais"; fillSlideSeries();
+  if(f.serie)$("sSerie").value=f.serie;
+  if(COMPONENTES.includes(f.componente)){$("sComponente").value=f.componente}
+  else{$("sComponente").value="Outro (escrever)";$("sComponenteOutro").value=f.componente||""}
+  $("sTema").value=f.tema||""; $("sBncc").value=f.bncc||"";
+  if(f.duracao)$("sDuracao").value=f.duracao;
+  if(f.temaVisual)$("sTemaVisual").value=f.temaVisual;
+  setRadio("stipo",f.tipo||"multipla"); setRadio("salts",String(f.alts||4));
+  setRadio("sdif",f.dificuldade||"médio"); setRadio("see",f.ee?"sim":"nao");
+  $("sEeObs").value=f.eeObs||""; $("sObs").value=f.obs||"";
+  $("optImagens").checked=f.imagens!==false; $("optVideos").checked=f.videos!==false;
+  $("optNotas").checked=f.notas!==false; $("optTarefa").checked=f.tarefa!==false;
+  $("optResolvidos").value=f.resolvidos==null?2:f.resolvidos;
+  $("optPropostos").value=f.propostos==null?3:f.propostos;
+  setRadio("stexto",f.texto||"enxuto");
+  syncSlideVisibility();
+}
+function syncSlideVisibility(){
+  $("sOutroCompWrap").classList.toggle("hidden",!$("sComponente").value.startsWith("Outro"));
+  $("sEeWrap").classList.toggle("hidden",radioVal("see")!=="sim");
+  $("sAltsWrap").classList.toggle("hidden",radioVal("stipo")==="discursiva");
+}
+function copyFiltersToSlides(){
+  const f=collectFilters();
+  const atual=collectSlideFilters();
+  applySlideFilters(Object.assign({},atual,{
+    nivel:f.nivel,serie:f.serie,componente:f.componente,tema:f.tema,bncc:f.bncc,
+    tipo:f.tipo,alts:f.alts,dificuldade:f.dificuldade,ee:f.ee,eeObs:f.eeObs,obs:f.obs}));
+  showStatus("slGenStatus","Filtros copiados do elaborador de questões. Ajuste o número de slides e gere a apresentação.","ok");
+  saveSlidesDraft();
+}
+
+/* ---------- roteiro (tipos dos slides) ---------- */
+function planSlides(f){
+  const total=f.qtd;
+  const meio=Math.max(1,total-4); // capa, objetivo, resumo, encerramento
+  let videos=f.videos?Math.max(1,Math.round(total/7)):0;
+  let resolvidos=f.resolvidos, propostos=f.propostos;
+  while(videos+resolvidos+propostos>meio-1){
+    // reduz a maior quantidade, mantendo pelo menos 1 de cada tipo pedido
+    const maior=Math.max(videos,resolvidos,propostos);
+    if(maior<=1)break;
+    if(propostos===maior)propostos--;
+    else if(resolvidos===maior)resolvidos--;
+    else videos--;
+  }
+  // especiais em rodízio (vídeo → resolvido → proposto), espalhados pela aula
+  const filas={video:videos,resolvido:resolvidos,proposto:propostos};
+  const especiais=[];
+  let restam=videos+resolvidos+propostos;
+  while(restam>0){
+    for(const t of ["video","resolvido","proposto"]){
+      if(filas[t]>0){especiais.push(t);filas[t]--;restam--}
+    }
+  }
+  const meioArr=new Array(meio).fill("conteudo");
+  let ultima=-1;
+  especiais.forEach((t,k)=>{
+    let pos=Math.floor((k+1)*meio/(especiais.length+1));
+    if(pos<=ultima)pos=ultima+1;
+    if(pos>=meio)pos=meio-1;
+    while(pos<meio&&meioArr[pos]!=="conteudo")pos++;
+    if(pos<meio){meioArr[pos]=t;ultima=pos}
+  });
+  return ["capa","objetivo"].concat(meioArr.slice(0,meio),["resumo","encerramento"]);
+}
+function buildSlidesPrompt(f,tipos,total,inicio,titulosAnteriores){
+  const tipoEx=f.tipo==="multipla"?"de múltipla escolha, com "+f.alts+" alternativas"
+    :f.tipo==="discursiva"?"discursivos (resposta aberta)"
+    :"mistos (alterne múltipla escolha com "+f.alts+" alternativas e discursivos)";
+  const difTxt=f.dificuldade==="mista"?"dificuldade mista e progressiva (do fácil ao difícil)":"nível de dificuldade "+f.dificuldade;
+  let p="Você é um professor experiente brasileiro e designer instrucional, alinhado à BNCC. Monte slides de aula de verdade, prontos para projetar em sala.\n";
+  p+="Aula de "+f.componente+" para "+f.serie+" ("+f.nivel+"), duração de "+f.duracao+".\n";
+  p+="Tema/conteúdo: "+(f.tema||"conteúdo típico da série")+".\n";
+  if(f.bncc)p+="Habilidade BNCC a contemplar: "+f.bncc+".\n";
+  else p+="Considere a habilidade BNCC correspondente ao tema e à série (cite o código nas notas do slide de objetivos).\n";
+  p+="A apresentação completa tem "+total+" slides. Agora gere SOMENTE os slides de "+(inicio+1)+" a "+(inicio+tipos.length)+", nesta ordem de tipos: "+tipos.join(", ")+".\n";
+  if(titulosAnteriores&&titulosAnteriores.length)
+    p+="Slides anteriores já gerados (não repita títulos nem conteúdo): "+titulosAnteriores.join(" | ")+".\n";
+  p+="Regras por tipo de slide:\n";
+  p+="- capa: título chamativo da aula + subtítulo em 'destaque' + 1 tópico com a pergunta-problema da aula.\n";
+  p+="- objetivo: 3 a 4 objetivos de aprendizagem começando com verbos (identificar, resolver, comparar...).\n";
+  p+="- conteudo: título claro + "+(f.texto==="detalhado"?"4 a 5 tópicos explicativos":"3 a 4 tópicos curtos")+
+     ", com exemplos do cotidiano; use **negrito** nos termos-chave. Varie: conceito, exemplo comentado, comparação, aplicação, erro comum, curiosidade.\n";
+  p+="- video: sugira um vídeo realista de canal educacional brasileiro sobre o tema: título provável, termos de busca exatos para o YouTube, duração estimada e o que observar; 2 a 3 tópicos com perguntas para a turma responder depois de assistir. NÃO invente URL.\n";
+  p+="- resolvido: exercício "+tipoEx+", "+difTxt+", com resolução em 3 a 5 passos numerados e resposta final destacada.\n";
+  p+="- proposto: exercício "+tipoEx+", "+difTxt+", para a turma resolver na hora; inclua a resposta correta e a explicação (ficam escondidas até o clique).\n";
+  p+="- resumo: 4 a 5 tópicos com o essencial da aula.\n";
+  p+="- encerramento: mensagem final + "+(f.tarefa?"tarefa de casa concreta nos tópicos":"revisão rápida nos tópicos")+".\n";
+  if(f.imagens)
+    p+="IMAGENS: preencha 'imagem_busca' em TODOS os slides com termos de busca EM INGLÊS, específicos e fotografáveis/diagramáveis (ex.: 'balance scale equation', 'photosynthesis leaf sunlight'), para buscar ilustrações livres no Wikimedia Commons. Nos slides de conteúdo, preencha também 'imagem_busca2' com uma segunda imagem complementar quando fizer sentido. 'imagem_legenda' é a legenda em português que aparece sobre a imagem.\n";
+  if(f.notas)
+    p+="NOTAS DO PROFESSOR: em 'notas', escreva o roteiro de fala de cada slide (o que dizer, pergunta para a turma, tempo estimado, dica de condução).\n";
+  if(f.ee){
+    p+="IMPORTANTE — slides adaptados para estudantes da Educação Especial";
+    if(f.adaptacoes.length)p+=", com: "+f.adaptacoes.filter(a=>!a.startsWith("fonte maior")).join("; ");
+    p+=".";
+    if(f.eeObs)p+=" "+f.eeObs+".";
+    p+=" Mantenha o conteúdo da série, com acessibilidade cognitiva.\n";
+  }
+  if(f.obs)p+="Observações do professor: "+f.obs+"\n";
+  p+="Português brasileiro correto, linguagem adequada à série, sem encher o slide de texto. Confira cálculos e fatos.\n";
+  p+="Responda SOMENTE com JSON válido, sem markdown e sem texto fora do JSON, neste formato exato:\n";
+  p+='{"slides":[{"tipo":"conteudo","titulo":"...","topicos":["...","..."],"destaque":"frase de impacto ou vazio","imagem_busca":"english search terms","imagem_busca2":"","imagem_legenda":"legenda em português","video":null,"exercicio":null,"notas":"roteiro do professor"}]}\n';
+  p+='Slide de vídeo: "video":{"titulo":"...","busca":"termos para o YouTube","duracao":"8 min","descricao":"o que o vídeo mostra"}.\n';
+  p+='Slide de exercício: "exercicio":{"enunciado":"...","alternativas":["...","..."],"correta":"B","passos":["passo 1","passo 2"],"resolucao":"explicação da resposta"} (discursivo: alternativas vazias e correta com a resposta esperada).';
+  return p;
+}
+function parseSlidesJson(text){
+  let t=String(text).trim().replace(/^```(?:json)?/i,"").replace(/```$/,"").trim();
+  const start=t.indexOf("{"), end=t.lastIndexOf("}");
+  if(start>=0&&end>start)t=t.slice(start,end+1);
+  const j=JSON.parse(t);
+  const arr=Array.isArray(j)?j:(j.slides||[]);
+  if(!Array.isArray(arr)||!arr.length)throw new Error("Não encontrei slides no JSON retornado.");
+  return arr.map(normalizeSlide).filter(s=>s.titulo||s.topicos.length);
+}
+function normalizeSlide(s){
+  const tipo=SLIDE_TIPOS[s.tipo]?s.tipo:"conteudo";
+  let ex=null;
+  if(s.exercicio&&(tipo==="resolvido"||tipo==="proposto"||s.exercicio.enunciado)){
+    const alts=Array.isArray(s.exercicio.alternativas)
+      ?s.exercicio.alternativas.map(a=>String(a).replace(/^[A-Ea-e][).]\s*/,"")):[];
+    let correta=String(s.exercicio.correta==null?"":s.exercicio.correta);
+    let corretaIdx=null;
+    if(alts.length>=2){
+      if(/^[A-Ea-e]$/.test(correta.trim()))corretaIdx=LETTERS.indexOf(correta.trim().toUpperCase());
+      else{const i=alts.findIndex(a=>a.trim().toLowerCase()===correta.trim().toLowerCase());if(i>=0)corretaIdx=i}
+      if(corretaIdx===null||corretaIdx>=alts.length)corretaIdx=0;
+      correta=LETTERS[corretaIdx];
+    }
+    ex={enunciado:String(s.exercicio.enunciado||""),alternativas:alts,correta:correta,corretaIdx:corretaIdx,
+      passos:Array.isArray(s.exercicio.passos)?s.exercicio.passos.map(String):[],
+      resolucao:String(s.exercicio.resolucao||"")};
+  }
+  let video=null;
+  if(s.video&&(s.video.titulo||s.video.busca))
+    video={titulo:String(s.video.titulo||""),busca:String(s.video.busca||s.video.titulo||""),
+      duracao:String(s.video.duracao||""),descricao:String(s.video.descricao||"")};
+  return{tipo:tipo,titulo:String(s.titulo||"").trim(),
+    topicos:Array.isArray(s.topicos)?s.topicos.map(String):[],
+    texto:String(s.texto||""),destaque:String(s.destaque||""),
+    imagemBusca:String(s.imagem_busca||s.imagemBusca||""),imagemBusca2:String(s.imagem_busca2||s.imagemBusca2||""),
+    imagemLegenda:String(s.imagem_legenda||s.imagemLegenda||""),
+    imagem:s.imagem||null,imagem2:s.imagem2||null,imagemCandidatos:s.imagemCandidatos||[],
+    video:video,exercicio:ex,notas:String(s.notas||"")};
+}
+
+/* ---------- imagens ilustrativas (Wikimedia Commons, uso livre) ---------- */
+async function wikimediaSearch(term){
+  const url="https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*"+
+    "&generator=search&gsrnamespace=6&gsrlimit=10&prop=imageinfo&iiprop=url%7Cextmetadata&iiurlwidth=1280"+
+    "&gsrsearch="+encodeURIComponent(term);
+  const r=await fetch(url);
+  if(!r.ok)throw new Error("Wikimedia respondeu "+r.status);
+  const j=await r.json();
+  if(j.error)throw new Error(j.error.info||"busca ocupada");
+  const pages=Object.values((j.query&&j.query.pages)||{});
+  pages.sort((a,b)=>(a.index||99)-(b.index||99));
+  const out=[];
+  for(const pg of pages){
+    if(!/\.(jpe?g|png|svg)$/i.test(pg.title||""))continue; // fora PDFs/livros escaneados
+    const info=(pg.imageinfo||[])[0];
+    if(!info||!info.thumburl)continue;
+    if(!/\.(jpe?g|png)(\?|$)/i.test(info.thumburl))continue;
+    if((info.thumbwidth||0)<420)continue;
+    const meta=info.extmetadata||{};
+    const artist=meta.Artist?String(meta.Artist.value).replace(/<[^>]*>/g,"").trim():"";
+    const lic=meta.LicenseShortName?String(meta.LicenseShortName.value):"";
+    out.push({url:info.thumburl,fonte:info.descriptionurl||"",
+      credito:(artist?artist+" · ":"")+(lic||"Wikimedia Commons")});
+    if(out.length>=6)break;
+  }
+  return out;
+}
+async function searchImageWithRetry(term){
+  // a busca do Commons às vezes responde "ocupada": tenta de novo e simplifica os termos
+  const words=term.split(/\s+/).filter(Boolean);
+  const tentativas=[term,term,words.slice(0,2).join(" "),words[0]||term];
+  let lastErr=null;
+  for(let i=0;i<tentativas.length;i++){
+    try{const res=await wikimediaSearch(tentativas[i]);if(res.length)return res;lastErr=new Error("sem resultados")}
+    catch(e){lastErr=e}
+    await sleep(1100*(i+1));
+  }
+  throw lastErr||new Error("sem resultados");
+}
+async function fetchSlideImages(list,statusId){
+  const jobs=[];
+  list.forEach(s=>{
+    if(s.imagemBusca&&!s.imagem)jobs.push({s:s,campo:"imagem",term:s.imagemBusca});
+    if(s.imagemBusca2&&!s.imagem2)jobs.push({s:s,campo:"imagem2",term:s.imagemBusca2});
+  });
+  if(!jobs.length)return 0;
+  let done=0, ok=0;
+  const queue=jobs.slice();
+  async function worker(){
+    while(queue.length){
+      const job=queue.shift();
+      try{
+        const cands=await searchImageWithRetry(job.term);
+        job.s[job.campo]=cands[0];
+        if(job.campo==="imagem")job.s.imagemCandidatos=cands;
+        ok++;
+      }catch(e){/* slide fica sem imagem; dá para buscar de novo na prévia */}
+      done++;
+      if(statusId)showStatus(statusId,"Buscando imagens ilustrativas no Wikimedia Commons… "+done+" de "+jobs.length+" ("+ok+" encontradas).","info");
+    }
+  }
+  await Promise.all([worker(),worker(),worker()]);
+  return ok;
+}
+
+/* ---------- geração dos slides ---------- */
+async function generateSlides(){
+  if(slidesBusy)return;
+  const f=collectSlideFilters();
+  if(!getKey()){
+    $("configPanel").classList.remove("hidden");
+    showStatus("slGenStatus","Falta a chave do Gemini. Cole a chave em “Configuração da IA” (acima) e clique em “Testar chave” — ou use o modo manual logo abaixo.","err");
+    window.scrollTo({top:0,behavior:"smooth"});return;
+  }
+  slidesBusy=true;$("btnGenSlides").disabled=true;hideStatus("slPreviewStatus");
+  const plan=planSlides(f);
+  const batches=[];
+  for(let i=0;i<plan.length;i+=7)batches.push(plan.slice(i,i+7));
+  const collected=[];const bar=$("slProgress");bar.classList.add("show");
+  try{
+    for(let i=0;i<batches.length;i++){
+      showStatus("slGenStatus","Montando o roteiro da aula — lote "+(i+1)+" de "+batches.length+" ("+batches[i].length+" slides)…","info");
+      bar.querySelector("i").style.width=Math.round(i/batches.length*100)+"%";
+      const text=await callGemini(
+        buildSlidesPrompt(f,batches[i],plan.length,collected.length,collected.map(s=>s.titulo)),
+        "slGenStatus");
+      const novos=parseSlidesJson(text);
+      novos.forEach((s,j)=>{if(batches[i][j])s.tipo=batches[i][j]});
+      collected.push(...novos);
+      bar.querySelector("i").style.width=Math.round((i+1)/batches.length*100)+"%";
+      if(i<batches.length-1){
+        for(let s=5;s>0;s--){showStatus("slGenStatus","Lote "+(i+1)+" pronto ("+collected.length+" slides). Pausa de "+s+"s para respeitar o limite gratuito…","info");await sleep(1000)}
+      }
+    }
+    slides=collected.slice(0,plan.length);
+    renderSlidePreview();saveSlidesDraft();
+    if(f.imagens){
+      const ok=await fetchSlideImages(slides,"slGenStatus");
+      renderSlidePreview();saveSlidesDraft();
+      showStatus("slGenStatus","Apresentação pronta: "+slides.length+" slides, com "+ok+" imagens ilustrativas do Wikimedia Commons. Confira slide a slide, troque imagens se quiser e clique em “Apresentar”.","ok");
+    }else{
+      showStatus("slGenStatus","Apresentação pronta: "+slides.length+" slides (sem imagens, como marcado). Confira e clique em “Apresentar”.","ok");
+    }
+  }catch(e){
+    if(collected.length){slides=collected;renderSlidePreview();saveSlidesDraft()}
+    showStatus("slGenStatus",e.message+(collected.length?" Os "+collected.length+" slides já gerados foram mantidos na prévia.":""),"err");
+  }finally{
+    slidesBusy=false;$("btnGenSlides").disabled=false;
+    setTimeout(()=>{bar.classList.remove("show");bar.querySelector("i").style.width="0"},600);
+  }
+}
+async function regenerateSlide(idx){
+  if(slidesBusy)return;
+  if(!getKey()){showStatus("slPreviewStatus","Para regenerar é preciso a chave do Gemini configurada. No modo manual, edite o slide à mão.","err");return}
+  slidesBusy=true;
+  showStatus("slPreviewStatus","Regenerando o slide "+(idx+1)+"…","info");
+  try{
+    const f=collectSlideFilters();const old=slides[idx];
+    const text=await callGemini(
+      buildSlidesPrompt(f,[old.tipo],slides.length,idx,
+        slides.map((s,i)=>i===idx?"(substituir: "+old.titulo+")":s.titulo)),
+      "slPreviewStatus");
+    const novos=parseSlidesJson(text);
+    if(novos.length){novos[0].tipo=old.tipo;slides[idx]=novos[0];
+      if(f.imagens)await fetchSlideImages([slides[idx]],"slPreviewStatus");}
+    renderSlidePreview();saveSlidesDraft();
+    showStatus("slPreviewStatus","Slide "+(idx+1)+" regenerado.","ok");
+  }catch(e){showStatus("slPreviewStatus",e.message,"err")}
+  finally{slidesBusy=false}
+}
+function loadExampleSlides(){
+  const ex=[
+   {tipo:"capa",titulo:"Equações do 1º grau: a balança dos números",destaque:"Como descobrir um número escondido?",topicos:["Pergunta do dia: que número, somado a 5 e multiplicado por 3, resulta em 30?"],imagem_busca:"balance scale mathematics",imagem_legenda:"Equação é equilíbrio: os dois lados valem o mesmo.",notas:"(Exemplo) Acolha a turma com a pergunta-problema e deixe tentarem mentalmente por 1 minuto."},
+   {tipo:"objetivo",titulo:"O que vamos aprender hoje",topicos:["**Identificar** os termos de uma equação do 1º grau","**Resolver** equações usando operações inversas","**Aplicar** equações em problemas do cotidiano"],imagem_busca:"students classroom mathematics",imagem_legenda:"",notas:"(Exemplo) Habilidade BNCC EF07MA18. Avise que no fim haverá um desafio em duplas."},
+   {tipo:"conteudo",titulo:"O que é uma equação?",topicos:["É uma **igualdade** com um valor desconhecido: a **incógnita** (geralmente x)","Exemplo: 3x + 5 = 20","Resolver é descobrir **qual valor de x** torna a igualdade verdadeira"],imagem_busca:"algebra equation chalkboard",imagem_busca2:"balance scale weights",imagem_legenda:"A incógnita é o número escondido da balança.",notas:"(Exemplo) Compare com uma balança: o que fazemos de um lado, fazemos do outro."},
+   {tipo:"video",titulo:"Vídeo: equações na prática",topicos:["Assista e anote: qual é o primeiro passo da resolução?","Por que o sinal muda quando o número troca de lado?"],imagem_busca:"online learning video mathematics",imagem_legenda:"",video:{titulo:"Equações do 1º grau — introdução (exemplo de sugestão)",busca:"equações do 1º grau introdução matemática",duracao:"8 min",descricao:"Vídeo curto apresentando a ideia de incógnita com exemplos do dia a dia."},notas:"(Exemplo) Pause no meio e pergunte o próximo passo antes de o vídeo mostrar."},
+   {tipo:"resolvido",titulo:"Exercício resolvido",topicos:[],imagem_busca:"",exercicio:{enunciado:"Resolva a equação 3x + 5 = 20.",alternativas:[],correta:"x = 5",passos:["Subtraia 5 dos dois lados: 3x = 20 − 5","Simplifique: 3x = 15","Divida os dois lados por 3: x = 15 ÷ 3","Confira: 3 × 5 + 5 = 20 ✓"],resolucao:"x = 5"},notas:"(Exemplo) Revele um passo por clique e peça à turma para antecipar o seguinte."},
+   {tipo:"proposto",titulo:"Agora é com vocês!",topicos:[],imagem_busca:"",exercicio:{enunciado:"Um produto custava R$ 80,00 e teve desconto de 25%. Qual é o preço final?",alternativas:["R$ 55,00","R$ 60,00","R$ 65,00","R$ 20,00"],correta:"B",passos:[],resolucao:"25% de 80 = 20. Preço final: 80 − 20 = R$ 60,00."},notas:"(Exemplo) Dê 2 minutos em duplas antes de clicar na alternativa."},
+   {tipo:"resumo",titulo:"Resumo da aula",topicos:["Equação é uma **igualdade** com incógnita","Resolvemos com **operações inversas**, mantendo o equilíbrio","Sempre **conferimos** substituindo o valor encontrado"],imagem_busca:"notebook mathematics summary",imagem_legenda:"",notas:"(Exemplo) Peça a um estudante para resumir com as próprias palavras."},
+   {tipo:"encerramento",titulo:"Até a próxima aula!",destaque:"Você já sabe descobrir o número escondido.",topicos:["Tarefa: exercícios 1 a 6 da página 42 do livro","Traga uma situação do cotidiano que vire uma equação"],imagem_busca:"sunset school students leaving",imagem_legenda:"",notas:"(Exemplo) Feche retomando a pergunta-problema da capa."}
+  ];
+  slides=ex.map(normalizeSlide);
+  renderSlidePreview();saveSlidesDraft();
+  showStatus("slGenStatus","Exemplo carregado (sem IA). Buscando as imagens ilustrativas…","info");
+  fetchSlideImages(slides,"slGenStatus").then(ok=>{
+    renderSlidePreview();saveSlidesDraft();
+    showStatus("slGenStatus","Exemplo pronto: "+slides.length+" slides e "+ok+" imagens. Clique em “Apresentar” e avance com as setas — repare nos passos do exercício resolvido e no exercício interativo.","ok");
+  });
+}
+
+/* ---------- prévia editável dos slides ---------- */
+function youtubeSearchUrl(q){return "https://www.youtube.com/results?search_query="+encodeURIComponent(q)}
+function requireSlides(){
+  if(slides.length)return true;
+  showStatus("slPreviewStatus","Ainda não há slides. Gere com a IA, importe pelo modo manual ou veja o exemplo.","err");
+  return false;
+}
+function renderSlidePreview(){
+  const wrap=$("slPreview");
+  $("slCount").textContent=slides.length+(slides.length===1?" slide":" slides");
+  if(!slides.length){
+    wrap.innerHTML='<div class="empty"><strong>Nenhum slide ainda</strong>Ajuste os filtros ao lado e clique em <b>“Gerar slides da aula com IA”</b> — ou veja o exemplo de apresentação para conhecer a tela.</div>';
+    return;
+  }
+  wrap.innerHTML=slides.map((s,i)=>{
+    const thumb=s.imagem
+      ?'<img src="'+esc(s.imagem.url)+'" alt="'+esc(s.imagemLegenda||s.titulo)+'">'+
+       (s.imagemLegenda?'<div class="cap">'+esc(s.imagemLegenda)+'</div>':"")
+      :'<div class="noimg">'+(s.imagemBusca?"Sem imagem ainda — clique em “Buscar imagem”":"Slide sem imagem")+'</div>';
+    const video=s.video
+      ?'<div class="videobox"><strong>🎬 Vídeo sugerido</strong>'+
+       '<label class="flabel">Título do vídeo</label><input type="text" data-sf="video.titulo" data-i="'+i+'" value="'+esc(s.video.titulo)+'">'+
+       '<div class="slgrid2"><div><label class="flabel">Buscar no YouTube por</label><input type="text" data-sf="video.busca" data-i="'+i+'" value="'+esc(s.video.busca)+'"></div>'+
+       '<div><label class="flabel">Duração estimada</label><input type="text" data-sf="video.duracao" data-i="'+i+'" value="'+esc(s.video.duracao)+'"></div></div>'+
+       '<label class="flabel">O que o vídeo mostra</label><textarea data-sf="video.descricao" data-i="'+i+'">'+esc(s.video.descricao)+'</textarea>'+
+       '<p style="margin-top:8px"><a class="btn small" target="_blank" rel="noopener" href="'+youtubeSearchUrl(s.video.busca||s.video.titulo)+'">▶ Buscar este vídeo no YouTube</a></p></div>'
+      :"";
+    const ex=s.exercicio
+      ?'<div class="exbox"><strong>'+(s.tipo==="resolvido"?"✎ Exercício resolvido (passo a passo)":"✎ Exercício proposto (interativo)")+'</strong>'+
+       '<label class="flabel">Enunciado</label><textarea data-sf="ex.enunciado" data-i="'+i+'">'+esc(s.exercicio.enunciado)+'</textarea>'+
+       (s.exercicio.alternativas.length
+         ?'<label class="flabel">Alternativas (uma por linha)</label><textarea data-sf="ex.alternativas" data-i="'+i+'">'+esc(s.exercicio.alternativas.join("\n"))+'</textarea>'+
+          '<label class="flabel">Alternativa correta</label><select data-sf="ex.correta" data-i="'+i+'">'+
+          s.exercicio.alternativas.map((a,j)=>'<option value="'+LETTERS[j]+'"'+(j===s.exercicio.corretaIdx?" selected":"")+'>'+LETTERS[j]+') '+esc(a.slice(0,60))+'</option>').join("")+'</select>'
+         :"")+
+       (s.tipo==="resolvido"
+         ?'<label class="flabel">Passos da resolução (um por linha)</label><textarea data-sf="ex.passos" data-i="'+i+'">'+esc(s.exercicio.passos.join("\n"))+'</textarea>'
+         :"")+
+       '<label class="flabel">Resposta / explicação (escondida até o clique)</label><textarea data-sf="ex.resolucao" data-i="'+i+'">'+esc(s.exercicio.resolucao||(s.exercicio.alternativas.length?"":s.exercicio.correta))+'</textarea></div>'
+      :"";
+    return '<article class="slcard" data-sl="'+i+'">'+
+      '<div class="slhead"><span class="qnum">Slide '+(i+1)+'</span>'+
+      '<span class="tag">'+esc(SLIDE_TIPOS[s.tipo]||s.tipo)+'</span>'+
+      '<span class="qtools">'+
+        '<button class="btn small" type="button" data-slact="present" data-i="'+i+'">▶ Daqui</button>'+
+        '<button class="btn small" type="button" data-slact="regen" data-i="'+i+'">Regenerar</button>'+
+        '<button class="btn small" type="button" data-slact="dup" data-i="'+i+'">Duplicar</button>'+
+        '<button class="btn small" type="button" data-slact="up" data-i="'+i+'" aria-label="Mover para cima">↑</button>'+
+        '<button class="btn small" type="button" data-slact="down" data-i="'+i+'" aria-label="Mover para baixo">↓</button>'+
+        '<button class="btn small danger" type="button" data-slact="del" data-i="'+i+'">Excluir</button>'+
+      '</span></div>'+
+      '<div class="slthumb">'+thumb+'</div>'+
+      '<label class="flabel">Título do slide</label><input type="text" data-sf="titulo" data-i="'+i+'" value="'+esc(s.titulo)+'">'+
+      '<label class="flabel">Tópicos (um por linha; **negrito** funciona)</label><textarea data-sf="topicos" data-i="'+i+'">'+esc(s.topicos.join("\n"))+'</textarea>'+
+      video+ex+
+      '<details class="gab"><summary>Imagem, destaque e notas do professor</summary>'+
+      '<div class="slgrid2"><div><label class="flabel">Buscar imagem por (inglês funciona melhor)</label>'+
+      '<input type="text" data-sf="imagemBusca" data-i="'+i+'" value="'+esc(s.imagemBusca)+'"></div>'+
+      '<div><label class="flabel">Legenda da imagem</label><input type="text" data-sf="imagemLegenda" data-i="'+i+'" value="'+esc(s.imagemLegenda)+'"></div></div>'+
+      '<div style="display:flex;flex-wrap:wrap;gap:7px;margin-top:9px">'+
+        '<button class="btn small" type="button" data-slact="imgsearch" data-i="'+i+'">Buscar imagem</button>'+
+        (s.imagemCandidatos&&s.imagemCandidatos.length>1?'<button class="btn small" type="button" data-slact="imgnext" data-i="'+i+'">Trocar por outra imagem</button>':"")+
+        (s.imagem?'<button class="btn small danger" type="button" data-slact="imgdel" data-i="'+i+'">Remover imagem</button>':"")+
+      '</div>'+
+      (s.imagem&&s.imagem.credito?'<p class="hint" style="margin-top:7px">Crédito: '+esc(s.imagem.credito)+(s.imagem.fonte?' · <a target="_blank" rel="noopener" href="'+esc(s.imagem.fonte)+'">ver no Wikimedia Commons</a>':"")+'</p>':"")+
+      '<label class="flabel">Frase de destaque (capa/encerramento)</label><input type="text" data-sf="destaque" data-i="'+i+'" value="'+esc(s.destaque)+'">'+
+      '<label class="flabel">Notas do professor (roteiro de fala)</label><textarea data-sf="notas" data-i="'+i+'">'+esc(s.notas)+'</textarea>'+
+      '</details></article>';
+  }).join("");
+}
+function linesToArr(v){return v.split("\n").map(x=>x.trim()).filter(Boolean)}
+function slideFieldInput(e){
+  const t=e.target;if(!t.dataset||!t.dataset.sf)return;
+  const s=slides[+t.dataset.i];if(!s)return;
+  const f=t.dataset.sf, v=t.value;
+  if(f==="titulo")s.titulo=v;
+  else if(f==="topicos")s.topicos=linesToArr(v);
+  else if(f==="destaque")s.destaque=v;
+  else if(f==="notas")s.notas=v;
+  else if(f==="imagemBusca")s.imagemBusca=v;
+  else if(f==="imagemLegenda")s.imagemLegenda=v;
+  else if(f.startsWith("video.")&&s.video)s.video[f.slice(6)]=v;
+  else if(f.startsWith("ex.")&&s.exercicio){
+    const k=f.slice(3);
+    if(k==="alternativas"){s.exercicio.alternativas=linesToArr(v)}
+    else if(k==="passos"){s.exercicio.passos=linesToArr(v)}
+    else if(k==="correta"){s.exercicio.correta=v;s.exercicio.corretaIdx=LETTERS.indexOf(v)}
+    else s.exercicio[k]=v;
+  }
+  saveSlidesDraft();
+}
+
+/* ---------- renderização do slide 16:9 ---------- */
+function mdBold(s){return esc(s).replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>").replace(/\n/g,"<br>")}
+function slideImageHtml(s,img,legenda){
+  if(!img)return "";
+  return '<div class="dimg"><img src="'+esc(img.url)+'" alt="'+esc(legenda||s.titulo)+'">'+
+    (legenda?'<div class="dleg">'+esc(legenda)+'</div>':"")+'</div>';
+}
+function slideHtml(s,i,total,opts){
+  opts=opts||{};
+  const f=collectSlideFilters();
+  const theme=f.temaVisual||"oceano";
+  const inter=!!opts.interactive, revealAll=!!opts.revealAll;
+  const stepCls=inter&&!revealAll?" reveal-step":"";
+  const kicker=(SLIDE_TIPOS[s.tipo]||"")+" · "+f.componente+" · "+f.serie;
+  const credito=s.imagem&&s.imagem.credito?"Imagem: "+s.imagem.credito:"";
+  const foot='<div class="dfoot"><span>'+esc(credito)+'</span><span class="dnum">'+(i+1)+" / "+total+'</span></div>';
+  const bullets=s.topicos.length?'<ul class="dbullets">'+s.topicos.map(t=>"<li>"+mdBold(t)+"</li>").join("")+"</ul>":"";
+  let inner="";
+  if(s.tipo==="capa"){
+    inner=(s.imagem?'<div class="dcover-img"><img src="'+esc(s.imagem.url)+'" alt=""></div><div class="dcover-shade"></div>':"")+
+      '<div class="dcover"><div class="dkicker">'+esc(f.componente+" · "+f.serie+(f.tema?" · "+f.tema:""))+'</div>'+
+      "<h2>"+mdBold(s.titulo)+"</h2>"+
+      (s.destaque?'<div class="dsub">'+mdBold(s.destaque)+"</div>":"")+
+      (s.topicos.length?'<div class="dsub" style="margin-top:1.2cqw;color:#fff;font-weight:500">'+mdBold(s.topicos[0])+"</div>":"")+
+      "</div>";
+  }else if(s.tipo==="video"&&s.video){
+    const poster=s.imagem?'<img src="'+esc(s.imagem.url)+'" alt="">':"";
+    inner='<div class="dpad"><div class="dkicker">'+esc(kicker)+'</div><h2 class="dtitle">'+mdBold(s.titulo)+"</h2>"+
+      '<div class="dcols"><a class="dvideo" target="_blank" rel="noopener" href="'+youtubeSearchUrl(s.video.busca||s.video.titulo)+'">'+
+      poster+'<span class="dplay">▶</span><span class="dleg">Buscar no YouTube: '+esc(s.video.busca||s.video.titulo)+"</span></a>"+
+      "<div>"+(s.video.titulo?'<div class="ddestaque" style="font-size:2.4cqw">'+mdBold(s.video.titulo)+"</div>":"")+
+      (s.video.duracao?'<div style="font-size:1.9cqw;color:var(--d-muted);margin:.7cqw 0 1.4cqw">⏱ '+esc(s.video.duracao)+
+        (s.video.descricao?" · "+esc(s.video.descricao):"")+"</div>":"")+
+      bullets+"</div></div>"+foot+"</div>";
+  }else if((s.tipo==="resolvido"||s.tipo==="proposto")&&s.exercicio){
+    const ex=s.exercicio;
+    let corpo="";
+    if(s.tipo==="resolvido"){
+      const passos=ex.passos.length?ex.passos:(ex.resolucao?[ex.resolucao]:[]);
+      corpo='<ol class="dpassos">'+passos.map(p=>'<li class="'+stepCls.trim()+'">'+mdBold(p)+"</li>").join("")+"</ol>"+
+        ((ex.correta||ex.resolucao)?'<div class="dresposta'+stepCls+'">Resposta: '+mdBold(ex.alternativas.length?ex.correta+" — "+(ex.alternativas[ex.corretaIdx]||""):ex.correta||ex.resolucao)+"</div>":"");
+    }else if(ex.alternativas.length){
+      corpo='<div class="dalts">'+ex.alternativas.map((a,j)=>
+        '<button type="button" class="dalt" data-dalt="'+j+'" '+(inter?"":"disabled")+'>'+
+        '<span class="letra">'+LETTERS[j]+'</span><span>'+mdBold(a)+"</span></button>").join("")+"</div>"+
+        '<div class="dfeedback'+(inter?" hidden":"")+'" data-dfeedback><b>Resposta: '+esc(ex.correta)+".</b> "+mdBold(ex.resolucao)+"</div>";
+    }else{
+      corpo=bullets+
+        (inter?'<div style="margin-top:1.6cqw"><button type="button" class="dalt" data-dshow style="justify-content:center;font-weight:800">Mostrar resposta</button></div>':"")+
+        '<div class="dfeedback'+(inter?" hidden":"")+'" data-dfeedback><b>Resposta esperada:</b> '+mdBold(ex.resolucao||ex.correta)+"</div>";
+    }
+    inner='<div class="dpad"><div class="dkicker">'+esc(kicker)+'</div><h2 class="dtitle">'+mdBold(s.titulo)+"</h2>"+
+      '<div class="denun">'+mdBold(ex.enunciado)+"</div>"+corpo+
+      '<div style="flex:1"></div>'+foot+"</div>";
+  }else{
+    const temImg=!!s.imagem, temImg2=!!(s.imagem&&s.imagem2);
+    const imgCol=temImg2
+      ?'<div class="dimgs2">'+slideImageHtml(s,s.imagem,s.imagemLegenda)+slideImageHtml(s,s.imagem2,"")+"</div>"
+      :slideImageHtml(s,s.imagem,s.imagemLegenda);
+    const textoCol="<div>"+(s.destaque&&s.tipo==="encerramento"?'<div class="ddestaque" style="margin-bottom:1.6cqw">'+mdBold(s.destaque)+"</div>":"")+
+      bullets+
+      (s.destaque&&s.tipo!=="encerramento"?'<div class="ddestaque" style="margin-top:1.8cqw;font-size:2.2cqw">'+mdBold(s.destaque)+"</div>":"")+"</div>";
+    const rev=i%2===1&&temImg;
+    inner='<div class="dpad"><div class="dkicker">'+esc(kicker)+'</div><h2 class="dtitle">'+mdBold(s.titulo)+"</h2>"+
+      (temImg
+        ?'<div class="dcols'+(rev?" rev":"")+'">'+(rev?imgCol+textoCol:textoCol+imgCol)+"</div>"
+        :'<div class="dcols solo">'+textoCol+"</div>")+
+      foot+"</div>";
+  }
+  return '<div class="dslide'+(f.fonteMaior?" fonte-maior":"")+'" data-theme="'+esc(theme)+'">'+inner+"</div>";
+}
+
+/* ---------- modo apresentação ---------- */
+let deckIdx=0, deckRevealed=0, deckTimerInt=null, deckStart=0, deckOverviewOn=false;
+function deckSteps(){return Array.from($("deckStage").querySelectorAll(".reveal-step"))}
+function renderDeckSlide(){
+  const s=slides[deckIdx];if(!s)return;
+  $("deckStage").innerHTML=slideHtml(s,deckIdx,slides.length,{interactive:true});
+  deckRevealed=0;
+  $("deckCounter").textContent=(deckIdx+1)+" / "+slides.length;
+  $("deckProgressBar").style.width=((deckIdx+1)/slides.length*100)+"%";
+  $("deckNotes").textContent=s.notas?("Notas do professor — "+s.titulo+"\n\n"+s.notas):"Sem notas neste slide.";
+  $("btnDeckPrev").disabled=deckIdx===0;
+  $("btnDeckNext").textContent=deckIdx===slides.length-1?"Fim ✓":"Próximo →";
+}
+function openDeck(startIdx){
+  if(!requireSlides())return;
+  deckIdx=Math.max(0,Math.min(slides.length-1,startIdx||0));
+  deckOverviewOn=false;
+  $("deckOverview").classList.add("hidden");$("deckStage").classList.remove("hidden");
+  $("deckOverlay").classList.remove("hidden");
+  renderDeckSlide();
+  deckStart=Date.now();
+  clearInterval(deckTimerInt);
+  deckTimerInt=setInterval(()=>{
+    const sec=Math.floor((Date.now()-deckStart)/1000);
+    $("deckTimer").textContent=String(Math.floor(sec/60)).padStart(2,"0")+":"+String(sec%60).padStart(2,"0");
+  },1000);
+  $("deckTimer").textContent="00:00";
+}
+function closeDeck(){
+  $("deckOverlay").classList.add("hidden");
+  clearInterval(deckTimerInt);
+  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+}
+function deckNext(){
+  if(deckOverviewOn)return;
+  const steps=deckSteps();
+  if(deckRevealed<steps.length){steps[deckRevealed].classList.add("on");deckRevealed++;return}
+  if(deckIdx<slides.length-1){deckIdx++;renderDeckSlide()}
+}
+function deckPrev(){
+  if(deckOverviewOn)return;
+  const steps=deckSteps();
+  if(deckRevealed>0){deckRevealed--;steps[deckRevealed].classList.remove("on");return}
+  if(deckIdx>0){deckIdx--;renderDeckSlide();
+    const st=deckSteps();st.forEach(el=>el.classList.add("on"));deckRevealed=st.length}
+}
+function toggleDeckOverview(){
+  deckOverviewOn=!deckOverviewOn;
+  $("deckOverview").classList.toggle("hidden",!deckOverviewOn);
+  $("deckStage").classList.toggle("hidden",deckOverviewOn);
+  if(deckOverviewOn){
+    $("deckOverview").innerHTML=slides.map((s,i)=>
+      '<button type="button" data-goto="'+i+'" class="'+(i===deckIdx?"atual":"")+'">'+
+      slideHtml(s,i,slides.length,{revealAll:true})+
+      '<div class="ovnum">'+(i+1)+". "+esc(s.titulo)+"</div></button>").join("");
+  }
+}
+
+/* ---------- impressão / PDF dos slides ---------- */
+function openDeckPrint(){
+  if(!requireSlides())return;
+  $("deckPrintContent").innerHTML=slides.map((s,i)=>slideHtml(s,i,slides.length,{revealAll:true})).join("");
+  document.body.classList.add("printing-deck");
+  $("deckPrintOverlay").classList.remove("hidden");
+  $("deckPrintOverlay").scrollTop=0;
+}
+function closeDeckPrint(){
+  document.body.classList.remove("printing-deck");
+  $("deckPrintOverlay").classList.add("hidden");
+}
+
+/* ---------- exportar PowerPoint ---------- */
+function loadPptxLib(){
+  return new Promise((resolve,reject)=>{
+    if(window.PptxGenJS)return resolve();
+    const sc=document.createElement("script");
+    sc.src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js";
+    sc.onload=()=>window.PptxGenJS?resolve():reject(new Error("biblioteca não carregou"));
+    sc.onerror=()=>reject(new Error("sem conexão para baixar a biblioteca do PowerPoint"));
+    document.head.appendChild(sc);
+  });
+}
+async function imageDataUrl(url){
+  try{
+    const r=await fetch(url);if(!r.ok)return null;
+    const blob=await r.blob();
+    return await new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=()=>res(null);fr.readAsDataURL(blob)});
+  }catch(e){return null}
+}
+function stripMd(s){return String(s||"").replace(/\*\*/g,"")}
+async function exportPptx(){
+  if(!requireSlides())return;
+  const f=collectSlideFilters();
+  showStatus("slPreviewStatus","Preparando o PowerPoint (baixando as imagens para embutir no arquivo)…","info");
+  try{
+    await loadPptxLib();
+    const th=DECK_THEMES[f.temaVisual]||DECK_THEMES.oceano;
+    const pptx=new window.PptxGenJS();
+    pptx.defineLayout({name:"16x9",width:13.33,height:7.5});
+    pptx.layout="16x9";
+    pptx.title="Aula de "+f.componente+(f.tema?" — "+f.tema:"");
+    pptx.author=collectHeader().professor||"";
+    for(let i=0;i<slides.length;i++){
+      const s=slides[i];
+      const sl=pptx.addSlide();
+      sl.background={color:th.bg};
+      const imgData=s.imagem?await imageDataUrl(s.imagem.url):null;
+      const img2Data=s.imagem2?await imageDataUrl(s.imagem2.url):null;
+      if(s.tipo==="capa"){
+        if(imgData)sl.addImage({data:imgData,x:0,y:0,w:13.33,h:7.5,sizing:{type:"cover",w:13.33,h:7.5}});
+        sl.addShape(pptx.shapes.RECTANGLE,{x:0,y:3.4,w:13.33,h:4.1,fill:{color:"000000",transparency:35},line:{type:"none"}});
+        sl.addText(stripMd(f.componente+" · "+f.serie).toUpperCase(),{x:.6,y:3.7,w:12,h:.4,fontSize:14,bold:true,color:th.accent,charSpacing:2});
+        sl.addText(stripMd(s.titulo),{x:.6,y:4.1,w:11.5,h:1.6,fontSize:40,bold:true,color:"FFFFFF",fontFace:"Arial"});
+        if(s.destaque)sl.addText(stripMd(s.destaque),{x:.6,y:5.9,w:11,h:.6,fontSize:20,color:"FFE1AE",fontFace:"Arial"});
+      }else{
+        sl.addShape(pptx.shapes.RECTANGLE,{x:0,y:0,w:.18,h:7.5,fill:{color:th.accent},line:{type:"none"}});
+        sl.addText(((SLIDE_TIPOS[s.tipo]||"")+" · "+f.componente+" · "+f.serie).toUpperCase(),
+          {x:.6,y:.35,w:11,h:.35,fontSize:12,bold:true,color:th.accent,charSpacing:2});
+        sl.addText(stripMd(s.titulo),{x:.6,y:.72,w:12,h:.95,fontSize:32,bold:true,color:th.ink,fontFace:"Arial"});
+        const temImg=!!imgData;
+        const textW=temImg?6.9:12;
+        let linhas=[];
+        if(s.exercicio&&(s.tipo==="resolvido"||s.tipo==="proposto")){
+          linhas.push({text:stripMd(s.exercicio.enunciado),options:{fontSize:20,bold:true,paraSpaceAfter:14}});
+          if(s.tipo==="resolvido"){
+            (s.exercicio.passos.length?s.exercicio.passos:[s.exercicio.resolucao]).forEach((p,j)=>
+              linhas.push({text:(j+1)+". "+stripMd(p),options:{fontSize:18,paraSpaceAfter:8}}));
+            linhas.push({text:"Resposta: "+stripMd(s.exercicio.correta||s.exercicio.resolucao),
+              options:{fontSize:20,bold:true,color:th.accent,paraSpaceBefore:10}});
+          }else if(s.exercicio.alternativas.length){
+            s.exercicio.alternativas.forEach((a,j)=>
+              linhas.push({text:LETTERS[j]+") "+stripMd(a),options:{fontSize:19,paraSpaceAfter:8}}));
+            linhas.push({text:"(Resposta: "+s.exercicio.correta+" — "+stripMd(s.exercicio.resolucao)+")",
+              options:{fontSize:13,italic:true,color:th.accent2,paraSpaceBefore:12}});
+          }else{
+            linhas.push({text:"(Resposta esperada: "+stripMd(s.exercicio.resolucao||s.exercicio.correta)+")",
+              options:{fontSize:14,italic:true,color:th.accent2,paraSpaceBefore:12}});
+          }
+        }else{
+          if(s.tipo==="video"&&s.video){
+            linhas.push({text:"🎬 "+stripMd(s.video.titulo)+(s.video.duracao?"  ("+s.video.duracao+")":""),
+              options:{fontSize:20,bold:true,paraSpaceAfter:8}});
+            if(s.video.descricao)linhas.push({text:stripMd(s.video.descricao),options:{fontSize:17,paraSpaceAfter:12}});
+            linhas.push({text:"Buscar no YouTube: "+s.video.busca,
+              options:{fontSize:15,color:th.accent,hyperlink:{url:youtubeSearchUrl(s.video.busca||s.video.titulo)},paraSpaceAfter:14}});
+          }
+          s.topicos.forEach(t=>linhas.push({text:stripMd(t),options:{fontSize:19,bullet:{code:"25C6"},paraSpaceAfter:10}}));
+          if(s.destaque)linhas.push({text:stripMd(s.destaque),options:{fontSize:19,bold:true,color:th.accent,paraSpaceBefore:12}});
+        }
+        if(linhas.length)sl.addText(linhas,{x:.6,y:1.85,w:textW,h:5.1,color:th.ink,fontFace:"Arial",valign:"top"});
+        if(temImg){
+          if(img2Data){
+            sl.addImage({data:imgData,x:7.85,y:1.85,w:4.9,h:2.45,sizing:{type:"cover",w:4.9,h:2.45}});
+            sl.addImage({data:img2Data,x:7.85,y:4.45,w:4.9,h:2.45,sizing:{type:"cover",w:4.9,h:2.45}});
+          }else{
+            sl.addImage({data:imgData,x:7.85,y:1.85,w:4.9,h:4.6,sizing:{type:"cover",w:4.9,h:4.6}});
+          }
+          if(s.imagemLegenda)sl.addText(stripMd(s.imagemLegenda),{x:7.85,y:6.55,w:4.9,h:.4,fontSize:11,italic:true,color:th.ink});
+        }
+        sl.addText((i+1)+" / "+slides.length,{x:12.2,y:7.05,w:.9,h:.3,fontSize:11,color:th.accent2,align:"right"});
+      }
+      if(s.notas)sl.addNotes(s.notas);
+    }
+    const name=("aula-"+f.componente+(f.tema?"-"+f.tema:"")).toLowerCase()
+      .normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-")+".pptx";
+    await pptx.writeFile({fileName:name});
+    showStatus("slPreviewStatus","PowerPoint baixado: "+name+" — abre no PowerPoint, LibreOffice Impress ou Google Slides, com imagens e notas do professor.","ok");
+  }catch(e){
+    showStatus("slPreviewStatus","Não consegui gerar o PowerPoint: "+e.message+". Você ainda pode usar “Imprimir / PDF” ou baixar a apresentação em HTML.","err");
+  }
+}
+
+/* ---------- exportar apresentação HTML autônoma ---------- */
+function exportDeckHtml(){
+  if(!requireSlides())return;
+  const f=collectSlideFilters();
+  let css="";
+  try{
+    for(const sheet of document.styleSheets){
+      for(const rule of sheet.cssRules){
+        if(rule.selectorText&&/dslide/.test(rule.selectorText))css+=rule.cssText+"\n";
+      }
+    }
+  }catch(e){}
+  const titulo="Aula de "+f.componente+(f.tema?" — "+f.tema:"");
+  const body=slides.map((s,i)=>'<section class="pagina">'+slideHtml(s,i,slides.length,{revealAll:true})+"</section>").join("\n");
+  const html="<!doctype html>\n<html lang=\"pt-BR\"><head><meta charset=\"utf-8\">"+
+    "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"+
+    "<title>"+esc(titulo)+"</title><style>"+
+    "body{margin:0;background:#0b141a;font-family:Arial,sans-serif}"+
+    ".pagina{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box}"+
+    ".pagina .dslide{width:min(100%,calc((100dvh - 90px)*16/9))}"+
+    ".barra{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;justify-content:center;padding:10px;background:rgba(11,20,26,.9)}"+
+    ".barra button{min-height:42px;padding:8px 18px;border-radius:9px;border:1px solid #33505f;background:#1b2a34;color:#fff;font-weight:700;cursor:pointer}"+
+    ".barra span{color:#fff;font-weight:700;align-self:center;min-width:70px;text-align:center}"+
+    css+"</style></head><body>\n"+body+
+    "\n<div class=\"barra\"><button id=\"ant\" type=\"button\">← Anterior</button><span id=\"pos\"></span>"+
+    "<button id=\"prox\" type=\"button\">Próximo →</button></div>"+
+    "<script>var p=[].slice.call(document.querySelectorAll('.pagina')),i=0;"+
+    "function vai(n){i=Math.max(0,Math.min(p.length-1,n));p[i].scrollIntoView({behavior:'smooth'});"+
+    "document.getElementById('pos').textContent=(i+1)+' / '+p.length}"+
+    "document.getElementById('ant').onclick=function(){vai(i-1)};"+
+    "document.getElementById('prox').onclick=function(){vai(i+1)};"+
+    "document.addEventListener('keydown',function(e){if(e.key==='ArrowRight'||e.key===' ')vai(i+1);"+
+    "if(e.key==='ArrowLeft')vai(i-1)});vai(0);<\/script></body></html>";
+  const name=("aula-"+f.componente+(f.tema?"-"+f.tema:"")).toLowerCase()
+    .normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-")+".html";
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([html],{type:"text/html"}));
+  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  showStatus("slPreviewStatus","Apresentação baixada: "+name+" — abra no navegador do notebook (com internet, para carregar as imagens) e avance com as setas.","ok");
+}
+
+/* ---------- histórico e rascunho dos slides ---------- */
+function saveSlidesDraft(){
+  try{localStorage.setItem(SLS.draft,JSON.stringify({filters:collectSlideFilters(),slides:slides}))}catch(e){}
+}
+function loadSlidesDraft(){
+  try{const d=JSON.parse(localStorage.getItem(SLS.draft)||"null");
+    if(d){applySlideFilters(d.filters);slides=(d.slides||[]).map(normalizeSlide);
+      slides.forEach((s,i)=>{s.imagem=d.slides[i].imagem||null;s.imagem2=d.slides[i].imagem2||null;
+        s.imagemCandidatos=d.slides[i].imagemCandidatos||[]});
+      if(slides.length)slidesTouched=true;
+      renderSlidePreview()}
+  }catch(e){}
+}
+function getDeckHistory(){try{return JSON.parse(localStorage.getItem(SLS.history)||"[]")}catch(e){return[]}}
+function setDeckHistory(h){localStorage.setItem(SLS.history,JSON.stringify(h));renderDeckHistory()}
+function deckTitle(f){return "Aula de "+f.componente+(f.tema?" — "+f.tema:"")+" ("+f.serie+")"}
+function renderDeckHistory(){
+  const hist=getDeckHistory();const wrap=$("deckHistory");
+  if(!hist.length){wrap.innerHTML='<p class="hint" style="margin-top:10px">Nenhuma apresentação salva ainda.</p>';return}
+  wrap.innerHTML=hist.map((d,i)=>
+    '<div class="hist-item"><div><strong>'+esc(d.title)+'</strong><div class="meta">'+
+    d.slides.length+' slides · salva em '+new Date(d.savedAt).toLocaleString("pt-BR")+'</div></div>'+
+    '<span style="display:flex;gap:6px;flex-wrap:wrap">'+
+    '<button class="btn small" type="button" data-deckhist="open" data-i="'+i+'">Reabrir</button>'+
+    '<button class="btn small" type="button" data-deckhist="dup" data-i="'+i+'">Duplicar</button>'+
+    '<button class="btn small danger" type="button" data-deckhist="del" data-i="'+i+'">Excluir</button></span></div>'
+  ).join("");
+}
+
+/* ---------- abas ---------- */
+function switchTab(name){
+  const slidesTab=name==="slides";
+  $("tabQuestoes").classList.toggle("hidden",slidesTab);
+  $("tabSlides").classList.toggle("hidden",!slidesTab);
+  $("tabBtnQuestoes").setAttribute("aria-selected",String(!slidesTab));
+  $("tabBtnSlides").setAttribute("aria-selected",String(slidesTab));
+  try{localStorage.setItem(SLS.tab,name)}catch(e){}
+  if(slidesTab&&!slidesTouched){
+    slidesTouched=true;
+    if(!$("sTema").value)copyFiltersToSlides();
+  }
+}
+
+/* ---------- wiring dos slides ---------- */
+function initSlides(){
+  fillSlideSelects();
+  loadSlidesDraft();
+  syncSlideVisibility();
+  renderSlidePreview();
+  renderDeckHistory();
+  switchTab(localStorage.getItem(SLS.tab)==="slides"?"slides":"questoes");
+
+  $("tabBtnQuestoes").addEventListener("click",()=>switchTab("questoes"));
+  $("tabBtnSlides").addEventListener("click",()=>switchTab("slides"));
+  $("btnSyncFilters").addEventListener("click",copyFiltersToSlides);
+
+  $("sNivel").addEventListener("change",()=>{fillSlideSeries();saveSlidesDraft()});
+  $("sComponente").addEventListener("change",()=>{syncSlideVisibility();saveSlidesDraft()});
+  document.querySelectorAll('input[name="see"],input[name="stipo"]').forEach(el=>
+    el.addEventListener("change",()=>{syncSlideVisibility();saveSlidesDraft()}));
+  $("tabSlides").querySelectorAll("input,select,textarea").forEach(el=>
+    el.addEventListener("change",saveSlidesDraft));
+  $("sTemaVisual").addEventListener("change",()=>{renderSlidePreview();saveSlidesDraft()});
+
+  $("btnGenSlides").addEventListener("click",generateSlides);
+  $("btnExampleSlides").addEventListener("click",loadExampleSlides);
+
+  $("btnSlManualPrompt").addEventListener("click",()=>{
+    const f=collectSlideFilters();
+    $("slManualPrompt").value=buildSlidesPrompt(f,planSlides(f),f.qtd,0,[]);
+    showStatus("slManualStatus","Comando gerado com os filtros atuais. Copie e cole na IA de sua preferência.","ok");
+  });
+  $("btnSlCopyPrompt").addEventListener("click",async()=>{
+    if(!$("slManualPrompt").value)$("btnSlManualPrompt").click();
+    try{await navigator.clipboard.writeText($("slManualPrompt").value);
+      showStatus("slManualStatus","Comando copiado. Agora cole na IA e traga a resposta para o campo abaixo.","ok");
+    }catch(e){$("slManualPrompt").select();showStatus("slManualStatus","Selecione o texto do comando e copie com Ctrl+C.","info")}
+  });
+  $("btnSlImportManual").addEventListener("click",async()=>{
+    try{
+      slides=parseSlidesJson($("slManualAnswer").value);
+      renderSlidePreview();saveSlidesDraft();
+      const f=collectSlideFilters();
+      if(f.imagens){
+        showStatus("slManualStatus",slides.length+" slides importados. Buscando as imagens ilustrativas…","info");
+        const ok=await fetchSlideImages(slides,"slManualStatus");
+        renderSlidePreview();saveSlidesDraft();
+        showStatus("slManualStatus",slides.length+" slides importados, com "+ok+" imagens. Confira na prévia e clique em “Apresentar”.","ok");
+      }else{
+        showStatus("slManualStatus",slides.length+" slides importados para a prévia.","ok");
+      }
+    }catch(e){showStatus("slManualStatus","Não consegui ler a resposta: "+e.message+" Confira se colou a resposta inteira da IA (o JSON completo).","err")}
+  });
+
+  $("slPreview").addEventListener("input",slideFieldInput);
+  $("slPreview").addEventListener("change",slideFieldInput);
+  $("slPreview").addEventListener("click",async e=>{
+    const b=e.target.closest("[data-slact]");if(!b)return;
+    const i=+b.dataset.i, act=b.dataset.slact, s=slides[i];if(!s)return;
+    if(act==="present"){openDeck(i);return}
+    if(act==="regen"){regenerateSlide(i);return}
+    if(act==="del")slides.splice(i,1);
+    else if(act==="dup")slides.splice(i+1,0,JSON.parse(JSON.stringify(s)));
+    else if(act==="up"&&i>0)[slides[i-1],slides[i]]=[slides[i],slides[i-1]];
+    else if(act==="down"&&i<slides.length-1)[slides[i+1],slides[i]]=[slides[i],slides[i+1]];
+    else if(act==="imgdel"){s.imagem=null;s.imagemCandidatos=[]}
+    else if(act==="imgnext"&&s.imagemCandidatos.length>1){
+      const atual=s.imagemCandidatos.findIndex(c=>s.imagem&&c.url===s.imagem.url);
+      s.imagem=s.imagemCandidatos[(atual+1)%s.imagemCandidatos.length];
+    }
+    else if(act==="imgsearch"){
+      if(!s.imagemBusca){showStatus("slPreviewStatus","Escreva os termos de busca da imagem no slide "+(i+1)+" (em inglês funciona melhor).","err");return}
+      showStatus("slPreviewStatus","Buscando imagem para o slide "+(i+1)+"…","info");
+      try{
+        const cands=await searchImageWithRetry(s.imagemBusca);
+        s.imagem=cands[0];s.imagemCandidatos=cands;
+        showStatus("slPreviewStatus","Imagem encontrada para o slide "+(i+1)+". Use “Trocar por outra imagem” se não gostar.","ok");
+      }catch(err){
+        showStatus("slPreviewStatus","Não encontrei imagem para “"+s.imagemBusca+"”. Tente termos mais simples, em inglês.","err");
+      }
+    }
+    renderSlidePreview();saveSlidesDraft();
+  });
+
+  $("btnPresent").addEventListener("click",()=>openDeck(0));
+  $("btnPptx").addEventListener("click",exportPptx);
+  $("btnDeckHtml").addEventListener("click",exportDeckHtml);
+  $("btnDeckPrint").addEventListener("click",openDeckPrint);
+  $("btnCloseDeckPrint").addEventListener("click",closeDeckPrint);
+  $("btnAddSlide").addEventListener("click",()=>{
+    slides.push(normalizeSlide({tipo:"conteudo",titulo:"Novo slide",topicos:["Primeiro tópico","Segundo tópico"]}));
+    renderSlidePreview();saveSlidesDraft();
+    showStatus("slPreviewStatus","Slide em branco adicionado no fim. Edite título e tópicos na prévia.","ok");
+  });
+  $("btnClearSlides").addEventListener("click",()=>{
+    slides=[];renderSlidePreview();saveSlidesDraft();hideStatus("slPreviewStatus");
+  });
+  $("btnSaveDeck").addEventListener("click",()=>{
+    if(!requireSlides())return;
+    const f=collectSlideFilters();const hist=getDeckHistory();
+    hist.unshift({title:deckTitle(f),savedAt:Date.now(),filters:f,slides:JSON.parse(JSON.stringify(slides))});
+    setDeckHistory(hist);
+    $("deckHistory").classList.remove("hidden");
+    showStatus("slPreviewStatus","Apresentação salva neste navegador: "+deckTitle(f),"ok");
+  });
+  $("btnToggleDeckHist").addEventListener("click",()=>{
+    $("deckHistory").classList.toggle("hidden");renderDeckHistory();
+  });
+  $("deckHistory").addEventListener("click",e=>{
+    const b=e.target.closest("[data-deckhist]");if(!b)return;
+    const hist=getDeckHistory();const i=+b.dataset.i;const d=hist[i];if(!d)return;
+    if(b.dataset.deckhist==="open"){
+      applySlideFilters(d.filters);
+      slides=JSON.parse(JSON.stringify(d.slides)).map((s,j)=>{
+        const n=normalizeSlide(s);n.imagem=d.slides[j].imagem||null;n.imagem2=d.slides[j].imagem2||null;
+        n.imagemCandidatos=d.slides[j].imagemCandidatos||[];return n});
+      slidesTouched=true;
+      renderSlidePreview();saveSlidesDraft();
+      showStatus("slPreviewStatus","Apresentação reaberta: "+d.title,"ok");
+    }else if(b.dataset.deckhist==="dup"){
+      const copy=JSON.parse(JSON.stringify(d));copy.title=d.title+" (cópia)";copy.savedAt=Date.now();
+      hist.unshift(copy);setDeckHistory(hist);
+      showStatus("slPreviewStatus","Apresentação duplicada.","ok");
+    }else if(b.dataset.deckhist==="del"){
+      hist.splice(i,1);setDeckHistory(hist);
+      showStatus("slPreviewStatus","Apresentação excluída.","ok");
+    }
+  });
+
+  /* apresentação: controles */
+  $("btnDeckNext").addEventListener("click",deckNext);
+  $("btnDeckPrev").addEventListener("click",deckPrev);
+  $("btnDeckClose").addEventListener("click",closeDeck);
+  $("btnDeckOverview").addEventListener("click",toggleDeckOverview);
+  $("btnDeckNotes").addEventListener("click",()=>$("deckNotes").classList.toggle("hidden"));
+  $("btnDeckFullscreen").addEventListener("click",()=>{
+    try{
+      if(document.fullscreenElement)document.exitFullscreen();
+      else $("deckOverlay").requestFullscreen();
+    }catch(e){showStatus("slPreviewStatus","Tela cheia não disponível neste navegador; a apresentação já ocupa a janela.","info")}
+  });
+  $("deckOverview").addEventListener("click",e=>{
+    const b=e.target.closest("[data-goto]");if(!b)return;
+    deckIdx=+b.dataset.goto;toggleDeckOverview();renderDeckSlide();
+  });
+  $("deckStage").addEventListener("click",e=>{
+    const alt=e.target.closest("[data-dalt]");
+    if(alt){
+      const s=slides[deckIdx];if(!s||!s.exercicio)return;
+      const j=+alt.dataset.dalt;
+      $("deckStage").querySelectorAll("[data-dalt]").forEach((el,k)=>{
+        el.classList.toggle("certa",k===s.exercicio.corretaIdx);
+        el.classList.toggle("errada",k===j&&j!==s.exercicio.corretaIdx);
+      });
+      const fb=$("deckStage").querySelector("[data-dfeedback]");
+      if(fb){fb.classList.remove("hidden");
+        fb.innerHTML=(j===s.exercicio.corretaIdx?"<b>✓ Acertou!</b> ":"<b>Não foi dessa vez.</b> ")+fb.innerHTML.replace(/^<b>(✓ Acertou!|Não foi dessa vez\.)<\/b> /,"")}
+      return;
+    }
+    if(e.target.closest("[data-dshow]")){
+      const fb=$("deckStage").querySelector("[data-dfeedback]");
+      if(fb)fb.classList.remove("hidden");
+      e.target.closest("[data-dshow]").classList.add("hidden");
+      return;
+    }
+    if(e.target.closest("a"))return;
+    deckNext();
+  });
+  document.addEventListener("keydown",e=>{
+    if($("deckOverlay").classList.contains("hidden"))return;
+    if(e.key==="ArrowRight"||e.key===" "||e.key==="PageDown"){e.preventDefault();deckNext()}
+    else if(e.key==="ArrowLeft"||e.key==="PageUp"){e.preventDefault();deckPrev()}
+    else if(e.key==="Escape")closeDeck();
+    else if(e.key==="Home"){deckIdx=0;renderDeckSlide()}
+    else if(e.key==="End"){deckIdx=slides.length-1;renderDeckSlide()}
+    else if(e.key.toLowerCase()==="n")$("deckNotes").classList.toggle("hidden");
+    else if(e.key.toLowerCase()==="g")toggleDeckOverview();
+  });
+}
+
+/* ---------- wiring ---------- */
+function init(){
+  fillComponentes();fillSeries();
+  $("hData").value=new Date().toISOString().slice(0,10);
+  loadDraft();syncFormVisibility();renderPreview();renderHistory();refreshKeyStatus();updateValorPorQ();
+  initSlides();
+  if(getKey())$("apiKey").value=getKey();
+  if(getModel())$("modelSelect").innerHTML="<option>"+esc(getModel())+"</option>";
+
+  $("fNivel").addEventListener("change",()=>{fillSeries();saveDraft()});
+  ["fComponente"].forEach(id=>$(id).addEventListener("change",()=>{syncFormVisibility();saveDraft()}));
+  document.querySelectorAll('input[name="ee"],input[name="tipo"],input[name="htipo"]').forEach(el=>
+    el.addEventListener("change",()=>{syncFormVisibility();renderPreview();saveDraft()}));
+  document.querySelectorAll("input,select,textarea").forEach(el=>
+    el.addEventListener("change",()=>{updateValorPorQ();saveDraft()}));
+
+  $("btnToggleConfig").addEventListener("click",()=>$("configPanel").classList.toggle("hidden"));
+  $("btnToggleHistory").addEventListener("click",()=>{$("historyPanel").classList.toggle("hidden");renderHistory()});
+  $("btnSaveKey").addEventListener("click",()=>{
+    const k=$("apiKey").value.trim();
+    if(!k){showStatus("configStatus","Cole a chave antes de salvar.","err");return}
+    localStorage.setItem(LS.key,k);
+    if($("modelSelect").value)localStorage.setItem(LS.model,$("modelSelect").value);
+    refreshKeyStatus();
+    showStatus("configStatus","Chave salva só neste navegador. Clique em “Testar chave” para confirmar e escolher o modelo Flash mais novo.","ok");
+  });
+  $("btnTestKey").addEventListener("click",testKey);
+  $("btnShowKey").addEventListener("click",()=>{const i=$("apiKey");i.type=i.type==="password"?"text":"password"});
+  $("btnRemoveKey").addEventListener("click",()=>{
+    localStorage.removeItem(LS.key);localStorage.removeItem(LS.model);
+    $("apiKey").value="";$("modelSelect").innerHTML='<option value="">— teste a chave para listar os modelos —</option>';
+    refreshKeyStatus();showStatus("configStatus","Chave removida deste navegador.","ok");
+  });
+  $("modelSelect").addEventListener("change",e=>{
+    if(e.target.value){localStorage.setItem(LS.model,e.target.value);refreshKeyStatus()}
+  });
+
+  $("btnGenerate").addEventListener("click",generate);
+  $("btnExample").addEventListener("click",loadExample);
+
+  $("btnManualPrompt").addEventListener("click",()=>{
+    const f=collectFilters();
+    $("manualPrompt").value=buildPrompt(f,f.qtd,"");
+    showStatus("manualStatus","Comando gerado com os filtros atuais. Copie e cole na IA de sua preferência.","ok");
+  });
+  $("btnCopyPrompt").addEventListener("click",async()=>{
+    if(!$("manualPrompt").value)$("btnManualPrompt").click();
+    try{await navigator.clipboard.writeText($("manualPrompt").value);
+      showStatus("manualStatus","Comando copiado. Agora cole na IA e traga a resposta para o campo abaixo.","ok");
+    }catch(e){$("manualPrompt").select();showStatus("manualStatus","Selecione o texto do comando e copie com Ctrl+C.","info")}
+  });
+  $("btnImportManual").addEventListener("click",()=>{
+    try{
+      questions=parseQuestionsJson($("manualAnswer").value);
+      assignValues();renderPreview();saveDraft();updateValorPorQ();
+      showStatus("manualStatus",questions.length+" questões importadas para a prévia. Confira o gabarito antes de imprimir.","ok");
+    }catch(e){showStatus("manualStatus","Não consegui ler a resposta: "+e.message+" Confira se colou a resposta inteira da IA (o JSON completo).","err")}
+  });
+
+  $("btnPrintProva").addEventListener("click",()=>openSheet("prova"));
+  $("btnPrintGabarito").addEventListener("click",()=>openSheet("gabarito"));
+  $("btnWordProva").addEventListener("click",()=>downloadWord("prova"));
+  $("btnWordGabarito").addEventListener("click",()=>downloadWord("gabarito"));
+  $("btnShuffleAll").addEventListener("click",()=>{
+    if(!requireQuestions())return;
+    questions.forEach(shuffleAlts);renderPreview();saveDraft();
+    showStatus("previewStatus","Alternativas embaralhadas (o gabarito acompanhou a resposta certa).","ok");
+  });
+  $("btnClear").addEventListener("click",()=>{
+    questions=[];renderPreview();saveDraft();updateValorPorQ();hideStatus("previewStatus");
+  });
+  $("btnCloseSheet").addEventListener("click",()=>$("sheetOverlay").classList.add("hidden"));
+  document.addEventListener("keydown",e=>{if(e.key==="Escape")$("sheetOverlay").classList.add("hidden")});
+
+  $("btnSaveSet").addEventListener("click",()=>{
+    if(!requireQuestions()){showStatus("historyStatus","Gere ou importe questões antes de salvar o conjunto.","err");return}
+    const f=collectFilters(),h=collectHeader();const hist=getHistory();
+    hist.unshift({title:setTitle(f,h),savedAt:Date.now(),filters:f,header:h,questions:JSON.parse(JSON.stringify(questions))});
+    setHistory(hist);
+    showStatus("historyStatus","Conjunto salvo no histórico deste navegador: "+setTitle(f,h),"ok");
+  });
+  $("btnBackup").addEventListener("click",()=>{
+    downloadJson({app:"elaborador-de-questoes",versao:1,exportadoEm:new Date().toISOString(),
+      historico:getHistory(),
+      rascunho:{filters:collectFilters(),header:collectHeader(),questions:questions},
+      slides:{filters:collectSlideFilters(),slides:slides,historico:getDeckHistory()}},
+      "elaborador-de-questoes-backup.json");
+    showStatus("historyStatus","Backup baixado (sem a chave da IA). Guarde o arquivo para restaurar em outro aparelho.","ok");
+  });
+  $("btnRestore").addEventListener("click",()=>$("restoreFile").click());
+  $("restoreFile").addEventListener("change",e=>{
+    const file=e.target.files[0];if(!file)return;
+    file.text().then(txt=>{
+      const j=JSON.parse(txt);
+      if(j.app!=="elaborador-de-questoes")throw new Error("arquivo de outro aplicativo");
+      if(Array.isArray(j.historico))setHistory(j.historico);
+      if(j.slides){applySlideFilters(j.slides.filters);
+        slides=(j.slides.slides||[]).map(s=>{const n=normalizeSlide(s);n.imagem=s.imagem||null;n.imagem2=s.imagem2||null;n.imagemCandidatos=s.imagemCandidatos||[];return n});
+        if(Array.isArray(j.slides.historico))setDeckHistory(j.slides.historico);
+        renderSlidePreview();saveSlidesDraft()}
+      if(j.rascunho){applyFilters(j.rascunho.filters);applyHeader(j.rascunho.header);
+        questions=j.rascunho.questions||[];renderPreview();saveDraft();updateValorPorQ()}
+      showStatus("historyStatus","Backup restaurado: histórico e rascunho atualizados.","ok");
+    }).catch(err=>showStatus("historyStatus","Não consegui restaurar: "+err.message,"err"));
+    e.target.value="";
+  });
+}
+document.addEventListener("DOMContentLoaded",init);
+</script>
+</body>
+</html>
